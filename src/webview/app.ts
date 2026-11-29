@@ -1,7 +1,8 @@
 import { findVariant, resolveEnv, type JourneyPack } from '../core/packs';
 import { mergePrefs, type Catalog, type ClientPrefs, type DisplayMode, type HostInfo, type HostMessage, type TourSnapshot } from '../core/protocol';
 import { Soundscape } from './audio/soundscape';
-import { hashString, TourRenderer, type RenderState } from './renderer/TourRenderer';
+import { hashString, type RenderState } from './renderer/TourRenderer';
+import { createWorld, worldInfo, type World } from './worlds';
 import type { Transport } from './transport';
 import { batteryStatus, type BatteryReading, type BatteryStatus } from './ui/battery';
 import { captionFor, composeCapture, downloadCanvas } from './ui/capture';
@@ -31,8 +32,8 @@ export class App implements AppContext {
 
   private readonly root: HTMLElement;
   private readonly sceneEl = h('div', { class: 'scene' });
-  private readonly canvas = h('canvas', { class: 'scene-canvas', 'aria-hidden': 'true' }) as HTMLCanvasElement;
-  private renderer?: TourRenderer;
+  /** What fills the stage: the procedural drive, the map drive or the street photos (Settings › World). */
+  private worldImpl?: World;
   private readonly cockpit: Cockpit;
   private readonly deck: RadioDeck;
   private readonly picker: Picker;
@@ -62,9 +63,9 @@ export class App implements AppContext {
     this.cockpit = new Cockpit(this, this.deck);
     this.picker = new Picker(this);
     this.passport = new PassportView(this);
-    this.settings = new SettingsPanel(this, (on) => this.setSound(on), () => this.renderer?.stats ?? { fps: 0, pixelRatio: 0 });
+    this.settings = new SettingsPanel(this, (on) => this.setSound(on), () => this.worldImpl?.stats ?? { fps: 0, pixelRatio: 0 });
     this.arrival = new ArrivalCard(this);
-    this.sceneEl.append(this.canvas, h('div', { class: 'scene-fallback' }));
+    this.sceneEl.append(h('div', { class: 'scene-fallback' }));
 
     const modeButtons = MODES.map((m) =>
       h('button', { class: 'mode-btn', 'data-mode': m, 'aria-pressed': 'false', onclick: () => this.setMode(m), title: `${m[0].toUpperCase()}${m.slice(1)} mode (${m[0].toUpperCase()})` }, m === 'dashboard' ? 'Dash' : m[0].toUpperCase() + m.slice(1)),
@@ -98,18 +99,7 @@ export class App implements AppContext {
     if (transport.demo) this.addDemoControls();
     mount.append(this.root);
 
-    try {
-      this.renderer = new TourRenderer(this.canvas, this.prefs);
-      this.renderer.start();
-      this.canvas.addEventListener('webglcontextlost', (e) => {
-        e.preventDefault();
-        this.root.classList.add('no-webgl');
-      });
-    } catch (err) {
-      // Graceful fallback for machines without WebGL (PRD §25).
-      console.warn('VibeTour: WebGL unavailable', err);
-      this.root.classList.add('no-webgl');
-    }
+    this.mountWorld(this.prefs.world);
 
     this.applyPrefs();
     transport.onMessage((m) => this.onMessage(m));
@@ -119,6 +109,44 @@ export class App implements AppContext {
     this.bindIdle();
     this.watchBattery();
     window.setInterval(() => this.tickSound(), 400);
+  }
+
+  /** The procedural renderer, when that world is up: kept for the end-to-end tests and the console. */
+  get renderer(): unknown {
+    return (this.worldImpl as { renderer?: unknown } | undefined)?.renderer;
+  }
+
+  /** The stage, for the end-to-end tests and the console. */
+  get world(): World | undefined {
+    return this.worldImpl;
+  }
+
+  /** Builds the world and puts it on the stage; a world that can't start falls back to the CSS scenery. */
+  private mountWorld(id: ClientPrefs['world']): void {
+    const needsGeo = worldInfo(id).needsGeo;
+    const pack = this.renderState()?.pack;
+    if (needsGeo && pack && !pack.geo?.route) {
+      this.toast(`${pack.title} has no road geometry yet; showing the scenic drive.`);
+      id = 'procedural';
+    }
+    if (this.worldImpl?.id === id) return;
+    this.worldImpl?.dispose();
+    this.worldImpl = undefined;
+    this.root.classList.remove('no-webgl');
+    try {
+      const world = createWorld(id, this.prefs, () => this.root.classList.add('no-webgl'));
+      this.sceneEl.prepend(world.el);
+      world.setPrefs(this.prefs);
+      world.setMode(this.prefs.mode);
+      world.start();
+      this.worldImpl = world;
+      this.root.dataset.world = id;
+      this.pushRenderState();
+    } catch (err) {
+      // Graceful fallback for machines without WebGL (PRD §25).
+      console.warn('VibeTour: the world could not start', err);
+      this.root.classList.add('no-webgl');
+    }
   }
 
   // ------------------------------------------------------------ AppContext
@@ -186,13 +214,13 @@ export class App implements AppContext {
   }
 
   capture(caption?: string): void {
-    if (!this.renderer || !this.catalog) {
-      this.toast('Capture needs WebGL.');
+    const source = this.worldImpl?.capture();
+    if (!source || !this.catalog) {
+      this.toast(this.worldImpl?.id === 'street' ? 'Street photos belong to their photographers; capture draws the other worlds.' : 'Capture needs WebGL.');
       return;
     }
     const j = this.snapshot?.journey;
     const pack = (j && this.pack(j.packId)) ?? this.catalog.packs[0];
-    const source = this.renderer.capture();
     const project = this.prefs.captureIncludeProject && !this.snapshot?.privacy.streaming ? this.snapshot?.ide.project ?? this.host?.projectName : undefined;
     const canvas = composeCapture(source, pack, { caption: caption ?? captionFor(pack, this.snapshot), project, snapshot: this.snapshot });
     const fileName = `vibetour-${pack.id}-${new Date().toISOString().slice(0, 10)}.png`;
@@ -257,6 +285,7 @@ export class App implements AppContext {
   }
 
   private onCatalog(): void {
+    if (this.worldImpl && this.worldImpl.id !== this.prefs.world) this.mountWorld(this.prefs.world);
     if (this.overlay === 'picker') this.picker.render();
     if (this.overlay === 'passport') this.passport.render();
     // The opening experience is the destination board (PRD §83).
@@ -276,6 +305,7 @@ export class App implements AppContext {
     text(this.summary, this.describe(snap));
     this.cockpit.update(snap);
     this.arrival.update(snap);
+    this.worldImpl?.setSnapshot?.(snap);
     toggle(this.root, 'has-journey', !!snap.journey);
     toggle(this.root, 'stopped', snap.motion.stopped);
     if (!prev || prev.journey?.id !== snap.journey?.id || prev.journey?.scene.id !== snap.journey?.scene.id || prev.motion.behavior !== snap.motion.behavior || Math.abs((prev.journey?.progress ?? 0) - (snap.journey?.progress ?? 0)) > 0.002 || prev.motion.targetSpeed !== snap.motion.targetSpeed) {
@@ -338,8 +368,8 @@ export class App implements AppContext {
 
   private pushRenderState(): void {
     const st = this.renderState();
-    if (st && this.renderer) {
-      this.renderer.setState(st);
+    if (st && this.worldImpl) {
+      this.worldImpl.setState(st);
       this.sound.setScene(st.pack, this.prefs.noWeather ? 'clear' : st.weather, st.timeOfDay === 'night' || st.timeOfDay === 'dusk' ? 1 : 0);
     }
   }
@@ -362,8 +392,9 @@ export class App implements AppContext {
       toggle(soundBtn, 'on', p.audio.enabled);
       soundBtn.setAttribute('aria-pressed', p.audio.enabled ? 'true' : 'false');
     }
-    this.renderer?.setPrefs(p);
-    this.renderer?.setMode(p.mode);
+    if (this.worldImpl && p.world !== this.worldImpl.id) this.mountWorld(p.world);
+    this.worldImpl?.setPrefs(p);
+    this.worldImpl?.setMode(p.mode);
     this.sound.setPrefs(p.audio);
     this.deck.applyPrefs();
     this.cockpit.syncRadio();
@@ -380,8 +411,8 @@ export class App implements AppContext {
 
   private tickSound(): void {
     const st = this.renderState();
-    if (!this.renderer || !st) return;
-    this.sound.update(this.snapshot, this.renderer.stats.speed, st.pack.cruiseSpeed, 0);
+    if (!this.worldImpl || !st) return;
+    this.sound.update(this.snapshot, this.worldImpl.stats.speed, st.pack.cruiseSpeed, 0);
   }
 
   private syncOverlays(): void {

@@ -6,6 +6,8 @@ import { CompanionTransport, DemoTransport, VsCodeTransport, type Transport } fr
 declare global {
   interface Window {
     __VIBETOUR_BOOT__?: { host: 'vscode' } | { host: 'companion'; token: string } | { host: 'demo' };
+    /** Where the page's extra assets live, when they are not beside it (the VS Code webview). */
+    __VIBETOUR_ASSETS__?: Record<string, string>;
   }
 }
 
@@ -24,6 +26,13 @@ if (boot.host === 'vscode') {
   const turnStop = Number(params.get('turnStop'));
   const demo = new DemoHost(speed, params.get('autopilot') !== '0', !params.has('fresh'), turnStop > 0 ? turnStop * 1000 : null);
   transport = new DemoTransport(demo);
+}
+
+// ?world=map|street|procedural picks the stage for this visit (demo and companion).
+const world = params.get('world');
+if (world === 'map' || world === 'street' || world === 'procedural') {
+  const saved = transport.loadPrefs();
+  transport.savePrefs({ ...saved, world } as never);
 }
 
 const app = new App(document.getElementById('app')!, transport);

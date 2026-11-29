@@ -47,7 +47,7 @@ export function renderAppHtml(opts: AppPageOptions): string {
     '</head>',
     '<body>',
     '<div id="app"></div>',
-    `<script nonce="${nonce}">window.__VIBETOUR_BOOT__ = ${scriptJson(opts.boot)};</script>`,
+    `<script nonce="${nonce}">window.__VIBETOUR_BOOT__ = ${scriptJson(opts.boot)};window.__VIBETOUR_ASSETS__ = ${scriptJson({ 'maplibre-worker.js': asset('maplibre-worker.js') })};</script>`,
     `<script nonce="${nonce}" src="${attr(asset('app.js'))}"></script>`,
     '</body>',
     '</html>',
@@ -55,27 +55,47 @@ export function renderAppHtml(opts: AppPageOptions): string {
   ].join('\n');
 }
 
+/**
+ * Where the worlds that show the real world fetch from: map tiles and styles, terrain, and
+ * street-level photos. Everything else the display does stays on the machine.
+ */
+export const WORLD_ORIGINS = [
+  'https://tiles.openfreemap.org',
+  'https://s3.amazonaws.com',
+  'https://server.arcgisonline.com',
+  'https://api.maptiler.com',
+  'https://graph.mapillary.com',
+  'https://*.mapillary.com',
+  'https://*.fbcdn.net',
+];
+
 /** `mediaOrigins`: where the radio streams from (the local companion server). */
-export function webviewCsp(cspSource: string, nonce: string, mediaOrigins: string[] = []): string {
+export function webviewCsp(cspSource: string, nonce: string, mediaOrigins: string[] = [], worldOrigins: string[] = WORLD_ORIGINS): string {
   const media = mediaOrigins.filter((o) => /^https?:\/\/[\w.:[\]-]+$/.test(o));
+  const worlds = worldOrigins.filter((o) => /^https:\/\/[\w.*-]+$/.test(o));
   return [
     "default-src 'none'",
-    `img-src ${cspSource} data: blob:`,
+    [`img-src ${cspSource} data: blob:`, ...worlds].join(' '),
     `style-src ${cspSource} 'unsafe-inline'`,
     `script-src 'nonce-${nonce}'`,
     `font-src ${cspSource}`,
     ['media-src blob: data:', ...media].join(' '),
-    "connect-src 'none'",
+    // The display fetches its own worker script, and the worlds fetch tiles and photos.
+    ['connect-src', cspSource, ...worlds].join(' '),
+    "worker-src blob:",
+    "child-src blob:",
   ].join('; ');
 }
 
-export function companionCsp(nonce: string): string {
+export function companionCsp(nonce: string, worldOrigins: string[] = WORLD_ORIGINS): string {
+  const worlds = worldOrigins.filter((o) => /^https:\/\/[\w.*-]+$/.test(o));
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}'`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "connect-src 'self'",
+    ["img-src 'self' data: blob:", ...worlds].join(' '),
+    ["connect-src 'self'", ...worlds].join(' '),
+    "worker-src 'self' blob:",
     "media-src 'self' blob: data:",
     "frame-ancestors 'none'",
   ].join('; ');

@@ -2,7 +2,7 @@
 
 An exploration, on the branch `explore/reactive-worlds`, of VibeTour "worlds" that need **no pre-recorded video tour**. A world here is anything that fills the stage above the dashboard and reacts to the live coding session: the car's state, the agents, the tests, the Git timeline. The footage line (`footage/fx-*`, the Journey Video Standard) continues on its own branches; this branch asks what else the same engine can drive.
 
-Started 28 November 2026 from `main` (after PR #20). Research behind it: [the tweakcc thread](research/chatgpt-tweakcc-thread-2026-11.md).
+Started 28 November 2026 from `main` (after PR #20). Research behind it: [the tweakcc thread](research/chatgpt-tweakcc-thread-2026-11.md). The user's answers and what has been built since are at the end.
 
 ## Where VibeTour already stands
 
@@ -135,14 +135,48 @@ All three run in `npm run demo` against the scripted session, behind a `World` s
 
 Parallel spike, two hours: one real-time world model session, costed per hour and screenshotted for drift.
 
-## Open questions for the user
+## The user's answers (28 November 2026)
 
-1. Is a "world" the view out of the window only, or may it replace the car and road altogether (orbit, harbour, factory, reactor)?
-2. Outbound network from the display: acceptable for map tiles, Mapillary and live cameras if the privacy page says so, or must worlds stay offline like the procedural drive?
-3. Content budget: zero-cost worlds only, or is BYOK generation (stills now, real-time video later) in scope for this branch?
-4. Is the Reactor a world, a cockpit skin, or the Work Mode stage?
-5. Which of the three prototypes first?
-6. Does the footage line keep going in parallel, with this branch only adding stages, or is it a candidate replacement for the hi-res render step?
+1. **A world replaces everything**, car and road included, with whatever the world designs: "you would not drive a car through a candy factory or a commercial kitchen."
+2. **Outbound calls: yes.**
+3. **Bring your own key where needed.**
+4. The Reactor is "just an animation that changes over time based on code session progress" (a world like any other).
+5. **Map Drive and the Mapillary spike first.**
+6. The footage line continues on its own branches. The five extra Claude Code signals go into the shared signal chain so every world and the footage dashboard get them (branch `feat/more-claude-signals`). Footage stays the customisable line ("we can go places Google cannot"); the real-world worlds may win on cost and realism.
+7. The longer goal: other developers build their own worlds from what is here, and a small marketplace sells tour and world packs (a percentage of each sale, or a listing fee). tweakcc was a different idea (offline waiting-spinner apps for websites), at most a side note for an offline game inside the extension.
+
+## Built on this branch
+
+Run it: `npm run demo`, then open `http://127.0.0.1:5177/?world=map` (or `?world=street`), or pick the stage in **Settings › World**. The e2e checks are `npx playwright test e2e/worlds.spec.ts`.
+
+### The World seam
+
+- `src/webview/worlds/World.ts`: the `World` interface (`setState`, `setSnapshot`, `setPrefs`, `setMode`, `start`, `stop`, `capture`, `stats`, `dispose`) and the list of worlds with their needs (road geometry, network).
+- `src/webview/worlds/procedural.ts` wraps the three.js drive unchanged. `src/webview/worlds/index.ts` builds the chosen world; `app.ts` mounts it on the stage, swaps it when the preference changes, and falls back to the scenic drive with a toast when a pack has no road geometry.
+- Preferences: `world`, `mapImagery`, `worldKeys` (per display, like every other display setting). The demo and companion accept `?world=`.
+- Packs: `geo.route` is the real road as `[lon, lat]` points, and waypoints may carry `lon`/`lat`. `scripts/route-geo.mjs <pack>` fetches the road once from the public OSRM router and simplifies it to about six metres (California Coast: 1598 → 393 points, 62 km). `validatePack` checks it. Only the California Coast has geometry so far.
+- CSP: the webview and the companion allow the map, terrain and Mapillary hosts for `img-src` and `connect-src`, and `worker-src blob:` for MapLibre's tile worker (`src/host/html.ts`, `WORLD_ORIGINS`).
+
+### Map Drive (`src/webview/worlds/map/MapWorld.ts`)
+
+MapLibre GL JS 6 with OpenFreeMap's free vector style (no key), terrain and hillshade from the AWS Terrain Tiles (Terrarium, no key), satellite from Esri World Imagery or MapTiler with a key. The car is a marker on the road; journey progress is distance along it; the camera chases from low behind, looks ahead, climbs to a bird's-eye view while tests run, settles when the car stops. Time of day sets the sky, a tint and the frame's brightness; weather tints the frame. Every symbol layer is hidden on load, so nothing is written on the stage; credits are the small line at the bottom left. Capture draws the map canvas.
+
+- MapLibre 6 ships as ES modules and loads its tile worker by URL, which fails inside the one-file bundle and in a webview: the build bundles the worker to `dist/webview/maplibre-worker.js`, and the world fetches it and starts it from a blob URL. Without that fix the map stays blank.
+- After a long time hidden, the car catches up at speed instead of crawling.
+- Verified in the demo (headless Chromium, software GL): tiles load, the car drives out of Monterey with the driven road in the accent colour, a breather stops it, and switching back to the scenic drive restores the three.js renderer. Screenshots were reviewed by eye; the VS Code webview has not been tried yet.
+
+### Street photo drive (`src/webview/worlds/street/StreetWorld.ts`)
+
+Mapillary's `images` search over the next 2.5 km of road (boxes split under the 0.01 deg² limit), planned by `src/core/street.ts`: photos within 35 m of the road, facing within 55° of the direction of travel, no panoramas, one dominant capture sequence with gap fill from others, at least 6 m apart. Frames hold, push in slowly and dissolve as the car passes where they were taken; at most one swap every 0.7 s; stops hold the frame. Needs the viewer's own Mapillary client token (Settings › World); without one the stage says so and nothing else. Credits link the photo shown.
+
+- **Not yet verified against the live API**: no token was available in this session. The planning is unit-tested on synthetic data (`test/street.test.ts`); the request shape follows the API docs read on 28 November. First thing to do with a token: drive Highway 1 and judge the look honestly.
+- Photo licence: Mapillary imagery is CC BY-SA 4.0; the Developer Usage Policy was not read. Check before this leaves the branch.
+
+### Still open
+
+- Terms for the free tiles at VibeTour's scale: OpenFreeMap is free to use with attribution; Esri World Imagery and the AWS Terrain Tiles need a read of their terms before a public release.
+- The Map Drive has no stop pins or landmark cues of its own yet: the cockpit's stop pill does that work, as it does on the footage.
+- Other packs need `geo.route` (waypoint coordinates, then `node scripts/route-geo.mjs <pack>`).
 
 ## Sources checked on 28 November 2026
 

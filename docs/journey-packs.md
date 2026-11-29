@@ -87,6 +87,17 @@ Prop kinds:
 | Street furniture | `neon` (attached to buildings), `streetlight`, `pole`, `snowpole`, `lantern` |
 | Rural | `stonewall`, `sheep` |
 
+## Real road geometry (`geo`)
+
+Worlds that drive the real road (the Map Drive and the street photo drive, see [Reactive Worlds](worlds/README.md)) need the road itself:
+
+```jsonc
+"route": { "waypoints": [{ "name": "Monterey", "at": 0, "x": 0.36, "y": 0.06, "lon": -121.8947, "lat": 36.6002 }] },
+"geo": { "route": [[-121.89473, 36.60002], …], "distanceM": 62252, "source": "OSRM public router over OpenStreetMap data (ODbL)", "fetchedAt": "2026-11-28" }
+```
+
+Give at least two waypoints `lon` and `lat`, then run `node scripts/route-geo.mjs <pack-id>`: it fetches the road through them once from the public OSRM router and writes `geo.route`, simplified to about six metres. Progress 0..1 is distance along that line, so the `at` of stops and waypoints should roughly match where they are on the road. Packs without `geo` run the procedural drive only.
+
 ## Honesty and licensing (PRD §53, §79)
 
 - Every pack declares its type, authenticity and provenance.

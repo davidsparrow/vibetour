@@ -112,6 +112,151 @@ body {
   filter: brightness(0.82);
 }
 
+/* ----------------------------------------------------------------- worlds */
+
+.world {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.world-tint,
+.world-weather {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.world-tint {
+  transition: background 2s ease;
+}
+.world[data-weather='rain'] .world-weather {
+  background: linear-gradient(180deg, rgba(40, 50, 70, 0.35), rgba(20, 25, 40, 0.15));
+}
+.world[data-weather='fog'] .world-weather {
+  background: rgba(220, 226, 235, 0.35);
+}
+.world[data-weather='cloudy'] .world-weather {
+  background: rgba(120, 130, 150, 0.14);
+}
+.world[data-weather='snow'] .world-weather {
+  background: rgba(230, 236, 245, 0.2);
+}
+.world-note {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  max-width: 28rem;
+  padding: 0.7rem 1rem;
+  border-radius: 0.8rem;
+  background: rgba(10, 12, 20, 0.72);
+  color: #e8e6df;
+  font-size: 0.95rem;
+  text-align: center;
+  display: none;
+}
+.world.has-note .world-note {
+  display: block;
+}
+.world-credit {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.5rem;
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: none;
+  z-index: 1;
+}
+.world-credit:hover {
+  color: #fff;
+}
+
+/* Map drive */
+.world-map .map-canvas {
+  position: absolute;
+  inset: 0;
+  transition: filter 2s ease;
+}
+.world-map .maplibregl-map {
+  width: 100%;
+  height: 100%;
+  font: inherit;
+}
+.world-map .maplibregl-canvas {
+  outline: none;
+}
+.world-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+  background: rgba(10, 12, 20, 0.55);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.66rem;
+  border-radius: 0.4rem;
+}
+.world-map .maplibregl-ctrl-attrib a {
+  color: rgba(255, 255, 255, 0.75);
+}
+.world-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  margin: 0 0.5rem 0.4rem 0;
+}
+.map-car {
+  --accent: #ff8a4c;
+  width: 18px;
+  height: 30px;
+  border-radius: 9px 9px 6px 6px;
+  background: linear-gradient(180deg, #f6f3ea, #cfcac0);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 16px var(--accent);
+  position: relative;
+}
+.map-car::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 5px;
+  height: 8px;
+  border-radius: 3px;
+  background: #1a1d26;
+}
+.world-map.car-moving .map-car {
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 22px var(--accent), 0 8px 18px rgba(255, 200, 120, 0.25);
+}
+
+/* Street photo drive */
+.world-street {
+  background: #0b0d14;
+}
+.street-frame {
+  position: absolute;
+  inset: 0;
+  background-position: center 58%;
+  background-size: cover;
+  opacity: 0;
+  transform-origin: 50% 60%;
+  will-change: opacity, transform;
+}
+.street-frame.show {
+  opacity: 1;
+}
+.world-street[data-tod='night'] .street-frame {
+  filter: brightness(0.6) saturate(0.7);
+}
+.world-street[data-tod='sunset'] .street-frame,
+.world-street[data-tod='golden'] .street-frame {
+  filter: sepia(0.18) saturate(1.1);
+}
+.world-street[data-tod='dusk'] .street-frame {
+  filter: brightness(0.78) saturate(0.85);
+}
+.reduced-motion .street-frame {
+  transition: opacity 0.4s ease !important;
+}
+.set-key input {
+  width: 14rem;
+  max-width: 45%;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.25);
+}
+
 /* ------------------------------------------------------------------ frame */
 
 .cockpit {
