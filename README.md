@@ -32,6 +32,7 @@ All three share one procedural Three.js renderer and one activity/journey engine
   - the tools and which model to use for which slot: OpenRouter, HeyGen, image and video models, FFmpeg
   - what each tier costs
   - what a pack must pass to be sold
+- **[Reactive Worlds](docs/worlds/README.md)** (exploration, branch `explore/reactive-worlds`): worlds that need no pre-recorded footage and react to the coding session: an instrument-only Reactor, a map drive on real roads, street-level photo drives, live cameras, orbit, generated stills, real-time world models. A catalogue with scores, the hooks not yet used, three suggested prototypes and open questions.
 - **[Footage Study](docs/site/footage-study.html):** the October 2026 bake-off behind draft 0.2: five models, two cockpit designs, what worked and what didn't. The scripts are in [tools/footage/](tools/footage/README.md), and the first car is in [cars/](cars/README.md).
 - **[`journey-footage` skill](.claude/skills/journey-footage/SKILL.md):** the step-by-step process for Claude Code, with a [prompt kit](.claude/skills/journey-footage/prompts.md) for realistic tours. Open this repo in Claude Code and ask it to make footage for a journey.
 
