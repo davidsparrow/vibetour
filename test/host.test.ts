@@ -224,7 +224,7 @@ describe('app page', () => {
     const html = renderAppHtml({ boot: { host: 'vscode' }, nonce: 'abc', csp });
     expect(csp).toContain("script-src 'nonce-abc'");
     // The worlds that show the real world may fetch tiles and photos from their hosts; nothing else.
-    expect(csp).toContain('connect-src https://tiles.openfreemap.org ');
+    expect(csp).toContain('connect-src vscode-resource: https://tiles.openfreemap.org ');
     expect(csp).toContain('img-src vscode-resource: data: blob: https://tiles.openfreemap.org ');
     expect(csp).toContain('worker-src blob:');
     expect(webviewCsp('vscode-resource:', 'abc', [], [])).toContain('connect-src vscode-resource:;');
