@@ -145,6 +145,10 @@ Parallel spike, two hours: one real-time world model session, costed per hour an
 6. The footage line continues on its own branches. The five extra Claude Code signals go into the shared signal chain so every world and the footage dashboard get them (branch `feat/more-claude-signals`). Footage stays the customisable line ("we can go places Google cannot"); the real-world worlds may win on cost and realism.
 7. The longer goal: other developers build their own worlds from what is here, and a small marketplace sells tour and world packs (a percentage of each sale, or a listing fee). tweakcc was a different idea (offline waiting-spinner apps for websites), at most a side note for an offline game inside the extension.
 
+## Vibe-worlds, not only tours (the user, 1 December 2026)
+
+Worlds are not limited to roads or to Earth: the Moon, Mars and other planets, spaceships, and "not tours" at all: complex machines and factories that work while you watch, a thing being built or processed from one end of the building (a semi-truck unloading parts and raw materials) to the other (delivery trucks shipping the finished goods), a garden growing. "The sky is the limit." Though it is called VibeTour, it is vibe-worlds in reality. The `World` seam below is what makes that possible: a world reads the same snapshot and moments and can draw anything.
+
 ## Built on this branch
 
 Run it: `npm run demo`, then open `http://127.0.0.1:5177/?world=map` (or `?world=street`), or pick the stage in **Settings › World**. The e2e checks are `npx playwright test e2e/worlds.spec.ts`.
@@ -154,7 +158,7 @@ Run it: `npm run demo`, then open `http://127.0.0.1:5177/?world=map` (or `?world
 - `src/webview/worlds/World.ts`: the `World` interface (`setState`, `setSnapshot`, `setPrefs`, `setMode`, `start`, `stop`, `capture`, `stats`, `dispose`) and the list of worlds with their needs (road geometry, network).
 - `src/webview/worlds/procedural.ts` wraps the three.js drive unchanged. `src/webview/worlds/index.ts` builds the chosen world; `app.ts` mounts it on the stage, swaps it when the preference changes, and falls back to the scenic drive with a toast when a pack has no road geometry.
 - Preferences: `world`, `mapImagery`, `worldKeys` (per display, like every other display setting). The demo and companion accept `?world=`.
-- Packs: `geo.route` is the real road as `[lon, lat]` points, and waypoints may carry `lon`/`lat`. `scripts/route-geo.mjs <pack>` fetches the road once from the public OSRM router and simplifies it to about six metres (California Coast: 1598 → 393 points, 62 km). `validatePack` checks it. Only the California Coast has geometry so far.
+- Packs: `geo.route` is the real road as `[lon, lat]` points, and waypoints may carry `lon`/`lat`. `scripts/route-geo.mjs <pack> [--geocode]` looks up waypoints without coordinates (Nominatim, once, stored in the manifest), fetches the road once from the public OSRM router and simplifies it to about six metres. `validatePack` checks it. All six real-world packs have geometry (California Coast 62 km, Tokyo 16, Swiss Alps 22, Tuscany 70, Iceland 137, Highlands 134); Mars is a fantasy journey and runs the scenic drive. A pack without geometry falls back to the scenic drive while it is the journey, and the chosen world comes back on the next pack that has it.
 - CSP: the webview and the companion allow the map, terrain and Mapillary hosts for `img-src` and `connect-src`, and `worker-src blob:` for MapLibre's tile worker (`src/host/html.ts`, `WORLD_ORIGINS`).
 
 ### Map Drive (`src/webview/worlds/map/MapWorld.ts`)
@@ -163,7 +167,8 @@ MapLibre GL JS 6 with OpenFreeMap's free vector style (no key), terrain and hill
 
 - MapLibre 6 ships as ES modules and loads its tile worker by URL, which fails inside the one-file bundle and in a webview: the build bundles the worker to `dist/webview/maplibre-worker.js`, and the world fetches it and starts it from a blob URL. Without that fix the map stays blank.
 - After a long time hidden, the car catches up at speed instead of crawling.
-- Verified in the demo (headless Chromium, software GL): tiles load, the car drives out of Monterey with the driven road in the accent colour, a breather stops it, and switching back to the scenic drive restores the three.js renderer. Screenshots were reviewed by eye; the VS Code webview has not been tried yet.
+- Verified in the demo (headless Chromium, software GL): tiles load, the car drives out of Monterey and through Tokyo with the driven road in the accent colour, a breather stops it, and switching back to the scenic drive restores the three.js renderer. Screenshots were reviewed by eye.
+- **Verified inside VS Code** (1 December 2026, VS Code 1.148, Extension Development Host): `scripts/worlds/vscode-map-check.mjs` opens the tour, books a journey, switches to the Map Drive and reports tiles loaded from OpenFreeMap and the terrain tiles inside the webview, with the cockpit over the map. So yes: it all loads in a VS Code tab, and the same page runs in the companion browser and the demo. `scripts/worlds/demo-shot.mjs` takes reviewed screenshots of any world and pack from the demo.
 
 ### Street photo drive (`src/webview/worlds/street/StreetWorld.ts`)
 
@@ -176,7 +181,8 @@ Mapillary's `images` search over the next 2.5 km of road (boxes split under the 
 
 - Terms for the free tiles at VibeTour's scale: OpenFreeMap is free to use with attribution; Esri World Imagery and the AWS Terrain Tiles need a read of their terms before a public release.
 - The Map Drive has no stop pins or landmark cues of its own yet: the cockpit's stop pill does that work, as it does on the footage.
-- Other packs need `geo.route` (waypoint coordinates, then `node scripts/route-geo.mjs <pack>`).
+- A destination globe: the user asked whether the tour selection could sit on the map of Earth as hotspots as well as cards. MapLibre's globe projection with one pin per pack would do it; not built yet.
+- The splash page and marketplace the user described on 1 December (a full-screen no-text splash with a 30-second animation, scroll-snap to a mock marketplace, then a searchable marketplace of smaller cards with preview, platform icons, name and price under the picture, and a short developer-written description) are a separate piece of work, not started on this branch.
 
 ## Sources checked on 28 November 2026
 

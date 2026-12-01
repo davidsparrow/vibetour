@@ -5,8 +5,9 @@
 // six metres so a manifest stays small.
 //
 //   node scripts/route-geo.mjs california-coast
+//   node scripts/route-geo.mjs tokyo-night --geocode   # look up waypoints that have no lon/lat first (Nominatim)
 //
-// This is a build-time tool: nothing in the extension or the display calls OSRM.
+// This is a build-time tool: nothing in the extension or the display calls OSRM or Nominatim.
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +20,36 @@ if (!id) {
 }
 const file = join(root, 'packs', id, 'manifest.json');
 const pack = JSON.parse(await readFile(file, 'utf8'));
+if (pack.type === 'fantasy') {
+  console.error(`${id}: a fantasy journey has no real road`);
+  process.exit(1);
+}
+
+if (process.argv.includes('--geocode')) {
+  // Nominatim (OpenStreetMap): one request a second, a descriptive user agent, and the result is stored in the manifest so it runs once.
+  for (const w of pack.route.waypoints) {
+    if (typeof w.lon === 'number' && typeof w.lat === 'number') continue;
+    // The region first (it disambiguates small places), then the country alone when the region name isn't one Nominatim knows.
+    let hit;
+    let q = '';
+    for (const query of [`${w.name}, ${pack.region}, ${pack.country}`, `${w.name}, ${pack.country}`]) {
+      q = query;
+      const u = `https://nominatim.openstreetmap.org/search?${new URLSearchParams({ q, format: 'json', limit: '1' })}`;
+      const r = await fetch(u, { headers: { 'user-agent': 'vibetour-route-geo/0.1 (journey pack build tool)', accept: 'application/json' } });
+      if (!r.ok) throw new Error(`Nominatim ${r.status} for ${q}`);
+      hit = (await r.json())[0];
+      await new Promise((res) => setTimeout(res, 1100));
+      if (hit) break;
+    }
+    if (!hit) {
+      console.warn(`  no match for "${q}"; add lon/lat by hand`);
+    } else {
+      w.lon = Number(Number(hit.lon).toFixed(5));
+      w.lat = Number(Number(hit.lat).toFixed(5));
+      console.log(`  ${w.name} → ${w.lat}, ${w.lon}  (${hit.display_name.slice(0, 70)})`);
+    }
+  }
+}
 const wps = pack.route.waypoints.filter((w) => typeof w.lon === 'number' && typeof w.lat === 'number');
 if (wps.length < 2) {
   console.error(`${id}: at least two waypoints need lon and lat`);

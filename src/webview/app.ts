@@ -121,14 +121,19 @@ export class App implements AppContext {
     return this.worldImpl;
   }
 
+  /** The world this pack can show: a world that drives the real road needs the pack's road geometry. */
+  private worldFor(pack: JourneyPack | undefined): ClientPrefs['world'] {
+    const id = this.prefs.world;
+    if (worldInfo(id).needsGeo && pack && !pack.geo?.route) return 'procedural';
+    return id;
+  }
+
   /** Builds the world and puts it on the stage; a world that can't start falls back to the CSS scenery. */
   private mountWorld(id: ClientPrefs['world']): void {
-    const needsGeo = worldInfo(id).needsGeo;
     const pack = this.renderState()?.pack;
-    if (needsGeo && pack && !pack.geo?.route) {
-      this.toast(`${pack.title} has no road geometry yet; showing the scenic drive.`);
-      id = 'procedural';
-    }
+    const effective = this.worldFor(pack);
+    if (effective !== id && pack && this.worldImpl?.id !== effective) this.toast(`${pack.title} has no road geometry yet; showing the scenic drive there.`);
+    id = effective;
     if (this.worldImpl?.id === id) return;
     this.worldImpl?.dispose();
     this.worldImpl = undefined;
@@ -285,7 +290,6 @@ export class App implements AppContext {
   }
 
   private onCatalog(): void {
-    if (this.worldImpl && this.worldImpl.id !== this.prefs.world) this.mountWorld(this.prefs.world);
     if (this.overlay === 'picker') this.picker.render();
     if (this.overlay === 'passport') this.passport.render();
     // The opening experience is the destination board (PRD §83).
@@ -368,6 +372,8 @@ export class App implements AppContext {
 
   private pushRenderState(): void {
     const st = this.renderState();
+    // The journey's pack may have changed to one the chosen world can't drive, or back.
+    if (st && this.worldImpl && this.worldFor(st.pack) !== this.worldImpl.id) this.mountWorld(this.prefs.world);
     if (st && this.worldImpl) {
       this.worldImpl.setState(st);
       this.sound.setScene(st.pack, this.prefs.noWeather ? 'clear' : st.weather, st.timeOfDay === 'night' || st.timeOfDay === 'dusk' ? 1 : 0);
@@ -392,7 +398,7 @@ export class App implements AppContext {
       toggle(soundBtn, 'on', p.audio.enabled);
       soundBtn.setAttribute('aria-pressed', p.audio.enabled ? 'true' : 'false');
     }
-    if (this.worldImpl && p.world !== this.worldImpl.id) this.mountWorld(p.world);
+    if (this.worldImpl && this.worldFor(this.renderState()?.pack) !== this.worldImpl.id) this.mountWorld(p.world);
     this.worldImpl?.setPrefs(p);
     this.worldImpl?.setMode(p.mode);
     this.sound.setPrefs(p.audio);
