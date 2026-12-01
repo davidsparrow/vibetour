@@ -123,6 +123,8 @@ export class App implements AppContext {
 
   /** The world this pack can show: a world that drives the real road needs the pack's road geometry. */
   private worldFor(pack: JourneyPack | undefined): ClientPrefs['world'] {
+    // A pack that is its own world (a factory, a garden) brings its stage along.
+    if (pack?.world) return pack.world;
     const id = this.prefs.world;
     if (worldInfo(id).needsGeo && pack && !pack.geo?.route) return 'procedural';
     return id;
@@ -132,7 +134,7 @@ export class App implements AppContext {
   private mountWorld(id: ClientPrefs['world']): void {
     const pack = this.renderState()?.pack;
     const effective = this.worldFor(pack);
-    if (effective !== id && pack && this.worldImpl?.id !== effective) this.toast(`${pack.title} has no road geometry yet; showing the scenic drive there.`);
+    if (effective === 'procedural' && worldInfo(id).needsGeo && pack && this.worldImpl?.id !== effective) this.toast(`${pack.title} has no road geometry yet; showing the scenic drive there.`);
     id = effective;
     if (this.worldImpl?.id === id) return;
     this.worldImpl?.dispose();
@@ -340,6 +342,7 @@ export class App implements AppContext {
       return {
         pack,
         worldKey: `show:${pack.id}:${variant.id}`,
+        variantId: variant.id,
         seed: hashString(pack.id),
         timeOfDay: variant.timeOfDay,
         weather: variant.weather,
@@ -357,6 +360,7 @@ export class App implements AppContext {
     return {
       pack,
       worldKey: `${j.id}:${j.variantId}`,
+      variantId: j.variantId,
       seed: hashString(j.id),
       timeOfDay: j.timeOfDay,
       arrivalTimeOfDay: j.arrivalTimeOfDay,

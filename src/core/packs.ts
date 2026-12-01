@@ -6,7 +6,9 @@
  * route, scene graph and provenance metadata a footage-based pack would.
  */
 
-export type PackType = 'scenic' | 'route' | 'landmark' | 'fantasy';
+export type PackType = 'scenic' | 'route' | 'landmark' | 'fantasy' | 'world';
+/** The stage a pack brings with it: a world that is not a road at all (a factory, a garden, an orbit). */
+export type PackWorld = 'factory';
 export type Authenticity = 'dream' | 'scenic' | 'route' | 'documentary';
 export type TimeOfDay = 'dawn' | 'morning' | 'day' | 'golden' | 'sunset' | 'dusk' | 'night';
 export type Weather = 'clear' | 'cloudy' | 'rain' | 'fog' | 'snow';
@@ -196,6 +198,8 @@ export interface JourneyPack {
   scenicStops: ScenicStop[];
   arrival: { name: string; scene: string };
   geo?: PackGeo;
+  /** A pack that is its own world (not a tour) names it; road packs leave it out and use the display's stage. */
+  world?: PackWorld;
   facts: string[];
   audio: { ambience: Array<'ocean' | 'city' | 'birds' | 'wind' | 'rain' | 'stream' | 'hum'> };
   provenance: {

@@ -177,6 +177,29 @@ Mapillary's `images` search over the next 2.5 km of road (boxes split under the 
 - **Not yet verified against the live API**: no token was available in this session. The planning is unit-tested on synthetic data (`test/street.test.ts`); the request shape follows the API docs read on 28 November. First thing to do with a token: drive Highway 1 and judge the look honestly.
 - Photo licence: Mapillary imagery is CC BY-SA 4.0; the Developer Usage Policy was not read. Check before this leaves the branch.
 
+### Widget Factory (`src/webview/worlds/factory/FactoryWorld.ts`, pack `widget-factory`)
+
+The first world that is not a tour, as a clip-art mock to be dressed up later with the user's modelling skills. A pack declares `world: 'factory'` and brings the stage with it, whatever the display's stage setting. Drawn on a 2D canvas: raw stock comes off a truck at the receiving dock, rides a belt through a stamping press, three assembly arms, a paint booth, an inspection scanner and a packer, and ships out of a truck at the other end.
+
+| Session | On the line |
+| --- | --- |
+| Journey speed and stops | Belt speed; the belt halts when the car would stop |
+| Agents at work | Arms animate, one per agent at work (plus one for the co-pilot's activity) |
+| Tool calls | Sparks at the arms |
+| Verifying | The scanner's laser sweeps |
+| Problems open | A part turns bad at inspection and drops into the reject chute |
+| Journey progress | The outgoing truck fills, one part per unit of a 24-part batch |
+| Arrival | The truck pulls out |
+| Waiting for you / blocked | The wall lamp blinks amber / red; nothing else and no text |
+| Time of day (the variant) | Window light; lamps at night |
+| Theme (the variant) | Nuts and bolts, or skateboards |
+
+The user's intent for these worlds: visually fascinating and satisfying, "watching things be processed in orderly fashion, everything just fits, over and over", Rube Goldberg-worthy; and once bought, a world can be updated with new themes for free by its developer (the widget factory changes from nuts and bolts to skateboards). Themes are variants in the pack, so that update is a manifest change.
+
+### Destination board
+
+The card of the tour you are on is lit and marked ("ON THIS TOUR" or "PARKED HERE") and its button is *End tour here* (two clicks) instead of *Get Ticket*. Every other card says *Get Ticket* with no price; every ticket is Free for now.
+
 ### Still open
 
 - Terms for the free tiles at VibeTour's scale: OpenFreeMap is free to use with attribution; Esri World Imagery and the AWS Terrain Tiles need a read of their terms before a public release.

@@ -246,7 +246,7 @@ See [docs/architecture.md](docs/architecture.md) for how the pieces fit together
 - aircraft and other travel modes
 - real landmark routes from map data
 - footage-based packs, the BYOK Journey Generator and Journey Studio
-- marketplace and payments (tickets are free and "Included" today)
+- marketplace and payments (every ticket is free today)
 - gifting, team expeditions and the journey calendar
 - live weather
 - configurable dashboard widgets

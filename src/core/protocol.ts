@@ -257,7 +257,7 @@ export interface ClientPrefs {
   worldKeys: WorldKeys;
 }
 
-export type WorldId = 'procedural' | 'map' | 'street';
+export type WorldId = 'procedural' | 'map' | 'street' | 'factory';
 export type MapImagery = 'streets' | 'satellite';
 export interface WorldKeys {
   /** A Mapillary client token (dashboard › developers), for the street photo drive. */

@@ -98,6 +98,10 @@ Worlds that drive the real road (the Map Drive and the street photo drive, see [
 
 Give at least two waypoints `lon` and `lat`, then run `node scripts/route-geo.mjs <pack-id>`: it fetches the road through them once from the public OSRM router and writes `geo.route`, simplified to about six metres. Progress 0..1 is distance along that line, so the `at` of stops and waypoints should roughly match where they are on the road. Packs without `geo` run the procedural drive only.
 
+## A pack that is a world, not a tour (`world`)
+
+A pack can bring its own stage instead of a road: `"type": "world"` and `"world": "factory"` make the Widget Factory run the factory world whatever stage the display chose (see [Reactive Worlds](worlds/README.md)). Its scene graph is the line's stations and its scenic stops are places on the floor, so the engine's progress, stops and arrival work unchanged. Variants are the world's themes: the same line makes nuts and bolts or skateboards.
+
 ## Honesty and licensing (PRD §53, §79)
 
 - Every pack declares its type, authenticity and provenance.

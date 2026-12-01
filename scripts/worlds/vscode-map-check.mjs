@@ -38,7 +38,7 @@ for (let i = 0; i < 60 && !frame; i++) {
 }
 if (!frame) { log('no app frame'); await win.screenshot({ path: join(out, 'vscode-noframe.png') }); await app.close(); process.exit(1); }
 try {
-  const ticket = frame.locator('.picker.show .card').first().getByRole('button', { name: /Get ticket/ });
+  const ticket = frame.locator('.picker.show .card').first().getByRole('button', { name: /Get Ticket/i });
   if (await ticket.count()) { await ticket.click(); await frame.getByRole('button', { name: 'Depart now' }).click(); }
 } catch (e) { log('booking:', e.message.slice(0, 80)); }
 await frame.evaluate(() => window.vibetour.updatePrefs((p) => (p.world = 'map')));

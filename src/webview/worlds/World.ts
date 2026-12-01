@@ -35,12 +35,15 @@ export interface WorldInfo {
   needsGeo: boolean;
   /** Fetches from the internet while it runs. */
   network: boolean;
+  /** Only a pack brings this world; it isn't a stage you pick for road packs. */
+  packOnly?: boolean;
 }
 
 export const WORLDS: WorldInfo[] = [
   { id: 'procedural', label: 'Scenic drive', hint: 'The stylised 3D road: offline, every pack', needsGeo: false, network: false },
   { id: 'map', label: 'Map drive', hint: 'The real road on a 3D map; free tiles, satellite with a key', needsGeo: true, network: true },
   { id: 'street', label: 'Street photos', hint: 'Street-level photos along the real road (Mapillary token)', needsGeo: true, network: true },
+  { id: 'factory', label: 'Factory', hint: 'A line that works while you work; comes with the Widget Factory pack', needsGeo: false, network: false, packOnly: true },
 ];
 
 export function worldInfo(id: WorldId): WorldInfo {

@@ -112,6 +112,15 @@ body {
   filter: brightness(0.82);
 }
 
+/* The card of the tour you are on: lit edge, a mark on the art, and the button ends the tour instead. */
+.card.current {
+  box-shadow: 0 0 0 2px var(--accent, #ff8a4c), 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+.card.current .current-mark {
+  background: var(--accent, #ff8a4c);
+  color: #1a1206;
+}
+
 /* ----------------------------------------------------------------- worlds */
 
 .world {

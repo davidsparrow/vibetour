@@ -31,6 +31,8 @@ export interface RenderState {
   pack: JourneyPack;
   /** Changes when the journey/variant changes, forcing a fresh world. */
   worldKey: string;
+  /** The journey's variant: a theme for worlds that have them. */
+  variantId?: string;
   seed: number;
   timeOfDay: TimeOfDay;
   arrivalTimeOfDay?: TimeOfDay;

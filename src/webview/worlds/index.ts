@@ -1,4 +1,5 @@
 import type { ClientPrefs, WorldId } from '../../core/protocol';
+import { FactoryWorld } from './factory/FactoryWorld';
 import { MapWorld } from './map/MapWorld';
 import { ProceduralWorld } from './procedural';
 import { StreetWorld } from './street/StreetWorld';
@@ -13,6 +14,8 @@ export function createWorld(id: WorldId, prefs: ClientPrefs, onContextLost: () =
       return new MapWorld(prefs);
     case 'street':
       return new StreetWorld(prefs);
+    case 'factory':
+      return new FactoryWorld(prefs);
     default:
       return new ProceduralWorld(prefs, onContextLost);
   }

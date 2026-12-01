@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 async function bookFirstJourney(page: Page) {
-  await page.locator('.picker.show .card').first().getByRole('button', { name: /Get ticket/ }).click();
+  await page.locator('.picker.show .card').first().getByRole('button', { name: /Get Ticket/i }).click();
   await page.getByLabel('Journey objective').fill('Worlds smoke test');
   await page.getByRole('button', { name: 'Depart now' }).click();
   await expect(page.locator('.picker')).not.toHaveClass(/show/);
@@ -45,4 +45,21 @@ test('the street photo drive asks for a Mapillary token and shows nothing else',
   await page.keyboard.press('s');
   await expect(page.getByRole('group', { name: 'Stage' })).toBeVisible();
   await expect(page.getByLabel(/Mapillary client token/)).toBeVisible();
+});
+
+test('the Widget Factory is a world, not a tour: its pack brings the factory stage', async ({ page }) => {
+  await page.goto('/?fresh&autopilot=0');
+  const card = page.locator('.picker.show .card', { has: page.locator('h3', { hasText: 'Widget Factory' }) });
+  await card.getByRole('button', { name: /Get Ticket/i }).click();
+  await page.getByLabel('Journey objective').fill('A shift');
+  await page.getByRole('button', { name: 'Depart now' }).click();
+  await expect(page.locator('#vibetour')).toHaveAttribute('data-world', 'factory');
+  await expect(page.locator('.world-factory canvas')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as any).vibetour.world?.stats.fps ?? 0), { timeout: 15_000 }).toBeGreaterThan(0);
+  // Back on the board, the current tour's card is marked and offers to end the tour instead of a ticket.
+  await page.keyboard.press('g');
+  await expect(card).toHaveClass(/current/);
+  await expect(card.getByRole('button', { name: 'End tour here' })).toBeVisible();
+  await expect(page.locator('.picker.show .card').first().getByRole('button', { name: 'Get Ticket' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/world-factory-board.png' });
 });

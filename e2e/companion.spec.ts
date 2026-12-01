@@ -56,7 +56,7 @@ test('a browser companion follows a project and its coding agent', async ({ page
   await expect(page.locator('.vt')).toHaveAttribute('data-host', 'cli');
   await expect(page.getByRole('heading', { name: 'Where do you want to go today?' })).toBeVisible();
 
-  await page.locator('.card', { hasText: 'Tokyo After Dark' }).getByRole('button', { name: /Get ticket/ }).click();
+  await page.locator('.card', { hasText: 'Tokyo After Dark' }).getByRole('button', { name: /Get Ticket/i }).click();
   await page.getByRole('button', { name: 'Depart now' }).click();
   await expect(page.locator('.nav-loc')).toContainText('Shibuya');
 
