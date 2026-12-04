@@ -170,6 +170,157 @@ describe('AgentHookMapper', () => {
     ]);
   });
 
+  it('stops for a PermissionRequest and says which tool; the permission_prompt notification for it changes nothing twice', () => {
+    const { session, clock, emit } = makeSession();
+    session.startJourney('california-coast', 'day-trip');
+    const mapper = new AgentHookMapper();
+    const hook = (payload: Record<string, unknown>) => {
+      const events = mapper.map(sanitizeHookPayload({ session_id: SESSION, ...payload }));
+      for (const e of events) emit(e);
+      clock.advance(250);
+      return events;
+    };
+    const snap = () => session.latestSnapshot!;
+    const claude = () => snap().ide.agents.find((a) => a.id === 'claude:f00dcafe');
+
+    hook({ hook_event_name: 'UserPromptSubmit' });
+    hook({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'rm -rf hunter2' } });
+    const ask = hook({ hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: 'rm -rf hunter2' }, permission_suggestions: [{ type: 'addRules' }] });
+    expect(ask).toEqual([{ type: 'agent', agentId: 'claude:f00dcafe', name: 'Claude', role: 'copilot', status: 'waiting', ask: 'approval', tool: 'Bash', detail: 'Needs your approval to use Bash' }]);
+    const since = claude()!.since;
+    clock.advance(5_000);
+    expect(snap().motion).toMatchObject({ stopped: true, stopReason: 'waiting' });
+    expect(snap().attention).toEqual([expect.objectContaining({ kind: 'approval', text: 'Claude needs approval · Bash' })]);
+    expect(snap().ide.history.filter((h) => h.kind === 'agent')).toHaveLength(1);
+
+    // The dialog's notification reports the same state: no second alert, no second Recent entry, same since.
+    expect(hook({ hook_event_name: 'Notification', notification_type: 'permission_prompt' })).toEqual(ask);
+    expect(claude()).toMatchObject({ status: 'waiting', ask: 'approval', tool: 'Bash', since });
+    expect(snap().attention).toHaveLength(1);
+    expect(snap().ide.history.filter((h) => h.kind === 'agent')).toHaveLength(1);
+    expect(snap().ide.history[0].label).toBe('Claude needs approval for Bash');
+
+    // MCP tools read as their server and tool; a plan or a question keeps its own ask.
+    expect(mapper.map(sanitizeHookPayload({ session_id: SESSION, hook_event_name: 'PermissionRequest', tool_name: 'mcp__github__create_issue', mcp_server: 'github' }))).toMatchObject([{ ask: 'approval', tool: 'github create_issue', detail: 'Needs your approval to use github create_issue' }]);
+    expect(mapper.map(sanitizeHookPayload({ session_id: SESSION, hook_event_name: 'PermissionRequest', tool_name: 'ExitPlanMode' }))).toMatchObject([{ ask: 'plan', detail: 'Has a plan for you to approve' }]);
+    expect(mapper.map(sanitizeHookPayload({ session_id: SESSION, hook_event_name: 'PermissionRequest' }))).toMatchObject([{ ask: 'approval', tool: 'ExitPlanMode' }]);
+  });
+
+  it('pairs SubagentStart with the Task call before it, lets resumed agents join on their own, and retires by agent_id', () => {
+    const { session, clock, emit } = makeSession();
+    const mapper = new AgentHookMapper();
+    const hook = (payload: Record<string, unknown>) => {
+      const events = mapper.map(sanitizeHookPayload({ session_id: SESSION, ...payload }));
+      for (const e of events) emit(e);
+      clock.advance(250);
+      return events;
+    };
+    const crew = () => session.latestSnapshot!.ide.agents.filter((a) => a.parentId === 'claude:f00dcafe');
+
+    hook({ hook_event_name: 'UserPromptSubmit' });
+    // A spawn seen both ways is one crew agent: SubagentStart adopts the pending Task call.
+    const [, spawned] = hook({ hook_event_name: 'PreToolUse', tool_name: 'Task', tool_use_id: 'toolu_a', tool_input: { subagent_type: 'Explore', prompt: 'hunter2' } }) as Array<Extract<DevEventBody, { type: 'agent' }>>;
+    expect(hook({ hook_event_name: 'SubagentStart', agent_id: 'agent-aaa', agent_type: 'Explore' })).toEqual([]);
+    expect(crew()).toHaveLength(1);
+    expect(session.latestSnapshot!.activity.agentsWorking).toBe(2);
+    // SubagentStop with the id retires exactly that one; its PostToolUse then has nothing left to do.
+    expect(hook({ hook_event_name: 'SubagentStop', agent_id: 'agent-aaa', agent_type: 'Explore', last_assistant_message: 'hunter2' })).toEqual([{ type: 'agent.remove', agentId: spawned.agentId }]);
+    expect(crew()).toHaveLength(0);
+    expect(hook({ hook_event_name: 'PostToolUse', tool_name: 'Task', tool_use_id: 'toolu_a' })).toEqual([{ type: 'agent', agentId: 'claude:f00dcafe', name: 'Claude', role: 'copilot', status: 'working', detail: 'Working' }]);
+
+    // A Task call without a type gets its type from SubagentStart.
+    const [, untyped] = hook({ hook_event_name: 'PreToolUse', tool_name: 'Task', tool_use_id: 'toolu_b' }) as Array<Extract<DevEventBody, { type: 'agent' }>>;
+    expect(untyped).toMatchObject({ name: 'ENG', detail: undefined });
+    expect(hook({ hook_event_name: 'SubagentStart', agent_id: 'agent-bbb', agent_type: 'test-runner' })).toEqual([{ type: 'agent', agentId: untyped.agentId, name: 'QA', role: 'qa', status: 'working', detail: 'test-runner', parentId: 'claude:f00dcafe' }]);
+    expect(crew()).toEqual([expect.objectContaining({ id: untyped.agentId, name: 'QA' })]);
+
+    // No Task call pending (a resumed agent, a teammate): it joins on its own, once, however often it reports in.
+    const joined = hook({ hook_event_name: 'SubagentStart', agent_id: 'agent-ccc', agent_type: 'Plan' });
+    expect(joined).toEqual([{ type: 'agent', agentId: 'claude:f00dcafe:sub:agent-ccc', name: 'NAV', role: 'nav', status: 'working', detail: 'Plan', parentId: 'claude:f00dcafe' }]);
+    expect(hook({ hook_event_name: 'SubagentStart', agent_id: 'agent-ccc', agent_type: 'Plan' })).toEqual(joined);
+    expect(crew()).toHaveLength(2);
+    expect(session.latestSnapshot!.activity.agentsWorking).toBe(3);
+    // Claude Code's internal agents (prompt suggestions, /btw) report an empty type: not crew.
+    expect(hook({ hook_event_name: 'SubagentStart', agent_id: 'agent-internal', agent_type: '' })).toEqual([]);
+    expect(hook({ hook_event_name: 'SubagentStop', agent_id: 'agent-internal', agent_type: '' })).toEqual([]);
+    // An unknown id, or none, retires nothing: PostToolUse does that by tool call.
+    expect(hook({ hook_event_name: 'SubagentStop', agent_id: 'agent-zzz' })).toEqual([]);
+    expect(hook({ hook_event_name: 'SubagentStop' })).toEqual([]);
+    expect(hook({ hook_event_name: 'SubagentStart' })).toEqual([]);
+    expect(hook({ hook_event_name: 'PostToolUse', tool_name: 'Task', tool_use_id: 'toolu_b' })).toContainEqual({ type: 'agent.remove', agentId: untyped.agentId });
+    expect(hook({ hook_event_name: 'SubagentStop', agent_id: 'agent-ccc' })).toEqual([{ type: 'agent.remove', agentId: 'claude:f00dcafe:sub:agent-ccc' }]);
+    expect(crew()).toHaveLength(0);
+  });
+
+  it('flags the co-pilot as compacting from PreCompact to PostCompact, then hands back what it was doing', () => {
+    const { session, clock, emit } = makeSession();
+    const mapper = new AgentHookMapper();
+    const hook = (payload: Record<string, unknown>) => {
+      const events = mapper.map(sanitizeHookPayload({ session_id: SESSION, ...payload }));
+      for (const e of events) emit(e);
+      clock.advance(250);
+      return events;
+    };
+    const claude = () => session.latestSnapshot!.ide.agents.find((a) => a.id === 'claude:f00dcafe')!;
+
+    // Mid-turn, auto: compacting, then working again.
+    hook({ hook_event_name: 'UserPromptSubmit' });
+    hook({ hook_event_name: 'PostToolUse', tool_name: 'Read', context: 0.9 });
+    expect(claude().compacting).toBeUndefined();
+    expect(hook({ hook_event_name: 'PreCompact', trigger: 'auto', custom_instructions: null })).toEqual([{ type: 'agent', agentId: 'claude:f00dcafe', name: 'Claude', role: 'copilot', status: 'tool', detail: 'Compacting context', compacting: true }]);
+    expect(claude()).toMatchObject({ status: 'tool', compacting: true });
+    expect(session.latestSnapshot!.activity.context).toBeCloseTo(0.9);
+    expect(hook({ hook_event_name: 'PostCompact', trigger: 'auto', compact_summary: 'hunter2' })).toEqual([{ type: 'agent', agentId: 'claude:f00dcafe', name: 'Claude', role: 'copilot', status: 'working', detail: 'Working', compacting: false }]);
+    expect(claude()).toMatchObject({ status: 'working' });
+    expect(claude().compacting).toBeUndefined();
+
+    // After the turn, /compact: finished before, finished after, and no second "Claude finished" in Recent.
+    hook({ hook_event_name: 'Stop', context: 0.92 });
+    const entries = () => session.latestSnapshot!.ide.history.filter((h) => h.label.startsWith('Claude finished')).length;
+    expect(entries()).toBe(1);
+    hook({ hook_event_name: 'PreCompact', trigger: 'manual' });
+    expect(claude()).toMatchObject({ status: 'tool', compacting: true });
+    expect(hook({ hook_event_name: 'PostCompact', trigger: 'manual' })).toMatchObject([{ status: 'done', detail: 'Finished — your turn', compacting: false }]);
+    expect(claude()).toMatchObject({ status: 'done', ask: undefined });
+    expect(claude().compacting).toBeUndefined();
+    expect(entries()).toBe(1);
+
+    // A compaction whose end never arrives ends with the next context reading.
+    hook({ hook_event_name: 'PreCompact', trigger: 'auto' });
+    expect(claude().compacting).toBe(true);
+    hook({ hook_event_name: 'StatusLine', context: 0.2 });
+    expect(claude().compacting).toBeUndefined();
+    expect(session.latestSnapshot!.activity.context).toBeCloseTo(0.2);
+  });
+
+  it('turns MessageDisplay into a pulse: the tachometer and the talk light, nothing on the air or in Recent', () => {
+    const { session, clock, emit } = makeSession();
+    const mapper = new AgentHookMapper();
+    const hook = (payload: Record<string, unknown>) => {
+      const events = mapper.map(sanitizeHookPayload({ session_id: SESSION, ...payload }));
+      for (const e of events) emit(e);
+      clock.advance(250);
+      return events;
+    };
+    const snap = () => session.latestSnapshot!;
+    const claude = () => snap().ide.agents.find((a) => a.id === 'claude:f00dcafe')!;
+
+    hook({ hook_event_name: 'Stop' });
+    clock.advance(30_000);
+    const before = snap();
+    const pulse = hook({ hook_event_name: 'MessageDisplay', turn_id: 't1', message_id: 'm1', index: 0, final: false, delta: 'the password is hunter2\n' });
+    expect(pulse).toEqual([{ type: 'agent.pulse', agentId: 'claude:f00dcafe' }]);
+    expect(JSON.stringify(pulse)).not.toContain('hunter2');
+    expect(claude()).toMatchObject({ status: 'done', lastOutputAt: before.at });
+    expect(snap().activity.agentActivity).toBeGreaterThan(before.activity.agentActivity);
+    expect(snap().ide.history).toEqual(before.ide.history);
+    // A pulse for a session no hook has introduced is nothing.
+    expect(mapper.map(sanitizeHookPayload({ session_id: 'beefbeef', hook_event_name: 'MessageDisplay', delta: 'x' }))).toEqual([{ type: 'agent.pulse', agentId: 'claude:beefbeef' }]);
+    emit({ type: 'agent.pulse', agentId: 'claude:beefbeef' });
+    clock.advance(250);
+    expect(snap().ide.agents.map((a) => a.id)).toEqual(['claude:f00dcafe']);
+  });
+
   it('maps Codex turn-complete notifications', () => {
     const events = new AgentHookMapper().map(sanitizeHookPayload({ type: 'agent-turn-complete', 'last-assistant-message': 'secret diff' }));
     expect(events).toEqual([{ type: 'agent', agentId: 'codex', name: 'Codex', role: 'copilot', status: 'done', detail: 'Turn complete — your move' }]);
@@ -290,6 +441,16 @@ describe('sanitizeHookPayload', () => {
       subagent_type: 'code-reviewer',
     });
     expect(JSON.stringify(clean)).not.toMatch(/hunter2|sk-123|acme|\.env/);
+  });
+
+  it("keeps a sub-agent's id and type, a compaction's trigger, and never reply text or summaries", () => {
+    expect(sanitizeHookPayload({ hook_event_name: 'SubagentStart', session_id: SESSION, agent_id: 'agent-abc123', agent_type: 'Explore' })).toEqual({ hook_event_name: 'SubagentStart', session_id: SESSION, agent_id: 'agent-abc123', subagent_type: 'Explore' });
+    expect(sanitizeHookPayload({ hook_event_name: 'SubagentStop', agent_id: 'def456', agent_type: '', agent_transcript_path: '/x/hunter2.jsonl', last_assistant_message: 'hunter2', stop_hook_active: false })).toEqual({ hook_event_name: 'SubagentStop', agent_id: 'def456', subagent_type: '' });
+    expect(sanitizeHookPayload({ hook_event_name: 'PreCompact', trigger: 'manual', custom_instructions: 'keep hunter2' })).toEqual({ hook_event_name: 'PreCompact', trigger: 'manual' });
+    expect(sanitizeHookPayload({ hook_event_name: 'PostCompact', trigger: 'auto', compact_summary: 'hunter2 did things' })).toEqual({ hook_event_name: 'PostCompact', trigger: 'auto' });
+    expect(sanitizeHookPayload({ hook_event_name: 'PreCompact', trigger: 'later' })).toEqual({ hook_event_name: 'PreCompact' });
+    expect(sanitizeHookPayload({ hook_event_name: 'MessageDisplay', turn_id: 't', message_id: 'm', index: 0, final: true, delta: 'hunter2' })).toEqual({ hook_event_name: 'MessageDisplay' });
+    expect(sanitizeHookPayload({ hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: 'hunter2' }, permission_suggestions: [{ rules: ['hunter2'] }] })).toEqual({ hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
   });
 
   it("keeps a StopFailure's error kind, never its details", () => {

@@ -762,6 +762,26 @@ button.alert:focus-visible {
   stroke: #ff4a3d;
   filter: drop-shadow(0 0 5px rgba(255, 74, 61, 0.85));
 }
+/* The refuel sweep (Context while Claude compacts): the needle swings from its reading towards full and back, the arc breathes. */
+.gauge-sweep .gauge-needle {
+  animation: gauge-sweep 2.8s ease-in-out infinite alternate;
+}
+.gauge-sweep .gauge-value {
+  animation: gauge-breathe 2.8s ease-in-out infinite alternate;
+}
+@keyframes gauge-sweep {
+  from {
+    transform: rotate(var(--needle, 135deg));
+  }
+  to {
+    transform: rotate(405deg);
+  }
+}
+@keyframes gauge-breathe {
+  to {
+    opacity: 0.45;
+  }
+}
 /* A digital dial: dark until there is something to count, then a lit ring and a big white number. */
 .gauge-digital .gauge-readout {
   font-size: 22px;
@@ -1300,6 +1320,28 @@ button.pr-row:hover {
 }
 .station.status-waiting .station-status {
   color: var(--amber);
+}
+/* The talk light: a dark dot before the role, lit for a moment each time the agent says something. */
+.station-talk {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+.station.talking .station-talk {
+  animation: station-talk 1.1s ease-out;
+}
+@keyframes station-talk {
+  0%,
+  40% {
+    background: var(--cyan);
+    box-shadow: 0 0 6px var(--cyan);
+  }
+  100% {
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+  }
 }
 /* radio: a head unit with equalizer lights (FM music, CB agents) */
 .deck {

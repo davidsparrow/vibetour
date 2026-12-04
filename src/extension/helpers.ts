@@ -173,15 +173,25 @@ export const CLAUDE_HOOK_EVENTS = [
   'SessionStart',
   'UserPromptSubmit',
   'PreToolUse',
+  'PermissionRequest',
   'PostToolUse',
   'Notification',
+  'MessageDisplay',
   'Stop',
   'StopFailure',
+  'SubagentStart',
   'SubagentStop',
+  'PreCompact',
+  'PostCompact',
   'SessionEnd',
 ] as const;
 
-const TOOL_EVENTS = new Set<string>(['PreToolUse', 'PostToolUse']);
+/**
+ * Events whose matcher is a tool name. The others get none: SubagentStart/Stop would match
+ * an agent type and PreCompact/PostCompact a trigger, and every one should fire;
+ * MessageDisplay takes no matcher at all.
+ */
+const TOOL_EVENTS = new Set<string>(['PreToolUse', 'PermissionRequest', 'PostToolUse']);
 
 interface HookEntry {
   matcher?: string;

@@ -19,11 +19,18 @@ export interface AgentInfo {
   tool?: string;
   since: number;
   lastActivityAt: number;
+  /** When the agent last said something (a `pulse`). */
+  lastOutputAt?: number;
   parentId?: string;
   context?: number;
   /** The session's prompt cache: what it read of its input, its latest call, how long its cache lasts. */
   cache?: AgentCache;
+  /** Set while the agent compacts its context window: from `PreCompact` to `PostCompact`, a context reading or `COMPACTING_MAX_MS`. */
+  compactingSince?: number;
 }
+
+/** A compaction that never reported its end is over after this long. */
+export const COMPACTING_MAX_MS = 2 * 60_000;
 
 export interface AgentCache {
   /** Input tokens read from the cache, and all input tokens, over the session. */
@@ -260,11 +267,15 @@ export class WorkspaceTracker {
           tool: e.status === 'waiting' ? e.tool : undefined,
           since: changed ? e.at : prev!.since,
           lastActivityAt: e.status === 'working' || e.status === 'tool' ? e.at : prev?.lastActivityAt ?? e.at,
+          lastOutputAt: prev?.lastOutputAt,
           parentId: e.parentId ?? prev?.parentId,
           context: e.context ?? prev?.context,
           cache: e.cache ? addCacheReading(prev?.cache, e.cache) : prev?.cache,
+          // A compaction ends when the agent says so, or with a fresh reading of the window it freed.
+          compactingSince: e.compacting === true ? (prev?.compactingSince ?? e.at) : e.compacting === false || e.context !== undefined ? undefined : prev?.compactingSince,
         });
-        if (changed && (e.status === 'waiting' || e.status === 'done' || e.status === 'error')) {
+        // Coming back from a compaction is the same state as before it, not news.
+        if (changed && e.compacting !== false && (e.status === 'waiting' || e.status === 'done' || e.status === 'error')) {
           const verb = e.status === 'waiting' ? waitingVerb(e.name, e.ask) : e.status === 'done' ? `${e.name} finished` : `${e.name} hit a problem`;
           // A question or a plan says it all; an approval names its tool.
           const subject = e.status !== 'waiting' || !e.ask ? e.detail : e.tool ? `for ${e.tool}` : undefined;
@@ -280,7 +291,13 @@ export class WorkspaceTracker {
         break;
       case 'agent.context': {
         const a = this.agents.get(e.agentId);
-        if (a) this.agents.set(e.agentId, { ...a, context: e.context });
+        if (a) this.agents.set(e.agentId, { ...a, context: e.context, compactingSince: undefined });
+        break;
+      }
+      case 'agent.pulse': {
+        // The agent said something: it is alive, but its status and the history stand.
+        const a = this.agents.get(e.agentId);
+        if (a) this.agents.set(e.agentId, { ...a, lastOutputAt: e.at, lastActivityAt: a.status === 'working' || a.status === 'tool' ? e.at : a.lastActivityAt });
         break;
       }
       case 'fs.external':
@@ -299,12 +316,13 @@ export class WorkspaceTracker {
     return [...this.processes.values()].filter((p) => isVerification(p.kind));
   }
 
-  /** Forgets agents that have been silent for a long time (lost hook events). */
+  /** Forgets agents that have been silent for a long time (lost hook events), and compactions that never ended. */
   expireAgents(now: number, maxSilenceMs: number): void {
     for (const [id, a] of this.agents) {
       const silentFor = now - Math.max(a.lastActivityAt, a.since);
       if ((a.status === 'done' || a.status === 'idle') && silentFor > maxSilenceMs) this.agents.delete(id);
       else if (silentFor > maxSilenceMs * 4) this.agents.delete(id);
+      else if (a.compactingSince !== undefined && now - a.compactingSince >= COMPACTING_MAX_MS) this.agents.set(id, { ...a, compactingSince: undefined });
     }
   }
 
