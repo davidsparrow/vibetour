@@ -102,6 +102,14 @@ Not in the standard yet:
 - **A car radio.** The dashboard's Radio tab (`R`) has two bands. **FM** plays internet radio: curated [SomaFM](https://somafm.com/support/) presets, stations near where you're driving, and a search of the [Radio Browser](https://www.radio-browser.info/) directory. It has power, volume, six presets (hold one to save), bass, treble, fader, balance, surround and stereo mix, and equalizer lights that move with the music. **CB** lists your agents.
 - **Private by design.** VibeTour reads metadata only (event types, file names, counts, exit codes), never source code. Nothing leaves your machine, except the internet radio you choose to play and, if you connect GitHub for the PRs tab, a request for the repository's open pull requests (numbers, titles, branches, CI, latest deployment status, review and merge state; no code). Radio searches and streams go out from VS Code or the CLI, never from the tour page; turn the radio off with `vibetour.radio.enabled` or `--no-radio`. Streaming Mode removes file names, paths, branches, PR titles, commands and messages at the source.
 
+## Worlds: packs that are not tours
+
+A **world** is anything that fills the stage above the dashboard and reacts to the session. A tour is one kind of world. The others are packs that bring their own page: the **Widget Factory** (a line that runs while agents work, sparks for tool calls, a reject chute while problems are open, a truck that fills with the journey) and the **Harvest Garden** (beds that fill with plants as the journey goes on, gardeners for agents, rain while tests run, pests while problems are open, the harvest on arrival). Both are built-in and free. The **Map Drive** puts the car on the real road of any destination on a 3D map, with free tiles and no footage at all.
+
+A world page runs in a sandboxed frame inside the display and hears a redacted snapshot of the session: no file names, no diagnostics text, no agent words, no keys. That is what makes a world safe to install from a stranger, and easy to write: a folder, a manifest and a page. [Build your own world](docs/worlds/build-your-own.md) is the guide; `npm run demo -- --world ./my-pack` runs yours on a simulated coding session; `~/.vibetour/packs/<id>/` is where an installed pack goes.
+
+Over a world the dash folds away to its bell and alert badges. A badge click takes you to the agent that needs you: Claude Code's own panel when its extension is installed, else its terminal.
+
 ## Try it
 
 You need Node.js 20.19+ or 22.12+ (22 LTS recommended).
