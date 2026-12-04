@@ -223,13 +223,17 @@ describe('app page', () => {
     const csp = webviewCsp('vscode-resource:', 'abc');
     const html = renderAppHtml({ boot: { host: 'vscode' }, nonce: 'abc', csp });
     expect(csp).toContain("script-src 'nonce-abc'");
-    expect(csp).toContain("connect-src 'none'");
+    // The worlds that show the real world may fetch tiles and photos from their hosts; nothing else.
+    expect(csp).toContain('connect-src vscode-resource: https://tiles.openfreemap.org ');
+    expect(csp).toContain('img-src vscode-resource: data: blob: https://tiles.openfreemap.org ');
+    expect(csp).toContain('worker-src blob:');
+    expect(webviewCsp('vscode-resource:', 'abc', [], [])).toContain('connect-src vscode-resource:;');
+    expect(webviewCsp('vscode-resource:', 'abc', [], ['https://evil.example/x; script-src *'])).toContain('connect-src vscode-resource:;');
     expect(csp).toContain('media-src blob: data:;');
-    // The radio streams from the companion server; nothing else joins media-src or connect-src.
+    // The radio streams from the companion server; nothing else joins media-src.
     const radio = webviewCsp('vscode-resource:', 'abc', ['http://127.0.0.1:47477', 'https://evil.example/x; script-src *']);
     expect(radio).toContain('media-src blob: data: http://127.0.0.1:47477;');
     expect(radio).not.toContain('evil');
-    expect(radio).toContain("connect-src 'none'");
     expect(companionCsp('abc')).toContain("media-src 'self' blob: data:");
     expect(html.indexOf('Content-Security-Policy')).toBeLessThan(html.indexOf('<link'));
     expect(html).toContain('window.__VIBETOUR_BOOT__ = {"host":"vscode"};');

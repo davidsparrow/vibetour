@@ -148,7 +148,9 @@ describe('CompanionServer', () => {
     const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
     expect(nonce).toBeTruthy();
     expect(csp).toContain("frame-ancestors 'none'");
-    expect(r.body).toContain(`<script nonce="${nonce}">window.__VIBETOUR_BOOT__ = {"host":"companion","token":"${token}"};</script>`);
+    expect(r.body).toContain(`<script nonce="${nonce}">window.__VIBETOUR_BOOT__ = {"host":"companion","token":"${token}"};`);
+    // The page also says where MapLibre's worker lives, beside it on the companion.
+    expect(r.body).toContain(`window.__VIBETOUR_ASSETS__ = {"maplibre-worker.js":"maplibre-worker.js"};</script>`);
     expect(r.body).toContain(`<script nonce="${nonce}" src="app.js"></script>`);
     expect(r.body).toContain('<link rel="stylesheet" href="app.css">');
     expect(r.body).toContain('<div id="app"></div>');

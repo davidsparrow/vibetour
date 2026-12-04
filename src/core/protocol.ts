@@ -249,6 +249,21 @@ export interface ClientPrefs {
   audio: AudioPrefs;
   /** The car radio's band, station, tone controls and presets. */
   deck: DeckPrefs;
+  /** What fills the stage: the procedural drive, a map of the real road, or street-level photos. */
+  world: WorldId;
+  /** The Map Drive's imagery. */
+  mapImagery: MapImagery;
+  /** Bring-your-own keys for worlds that need one; kept on this display only. */
+  worldKeys: WorldKeys;
+}
+
+export type WorldId = 'procedural' | 'map' | 'street' | 'factory';
+export type MapImagery = 'streets' | 'satellite';
+export interface WorldKeys {
+  /** A Mapillary client token (dashboard › developers), for the street photo drive. */
+  mapillary?: string;
+  /** A MapTiler key, for satellite imagery on the Map Drive. Without it the Map Drive uses free tiles. */
+  maptiler?: string;
 }
 
 export const DEFAULT_PREFS: ClientPrefs = {
@@ -266,6 +281,9 @@ export const DEFAULT_PREFS: ClientPrefs = {
   cacheHitWarn: 50,
   cacheTimerWarn: 15,
   batteryGauge: true,
+  world: 'procedural',
+  mapImagery: 'streets',
+  worldKeys: {},
   changesGauge: true,
   hudAlerts: Object.fromEntries(ALERT_KINDS.map((k) => [k, true])) as Record<AlertKind, boolean>,
   alertOnChanges: true,
@@ -285,6 +303,7 @@ export function mergePrefs(saved: Partial<ClientPrefs> | undefined): ClientPrefs
     audio: { ...DEFAULT_PREFS.audio, ...(saved?.audio ?? {}) },
     hudAlerts: { ...DEFAULT_PREFS.hudAlerts, ...(saved?.hudAlerts ?? {}) },
     deck: normalizeDeck({ ...DEFAULT_PREFS.deck, ...(saved?.deck ?? {}) }),
+    worldKeys: { ...(saved?.worldKeys ?? {}) },
   };
 }
 

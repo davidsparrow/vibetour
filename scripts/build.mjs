@@ -36,6 +36,15 @@ const builds = [
     banner: { js: '#!/usr/bin/env node' },
   },
   {
+    // MapLibre's tile worker as one classic script: the Map Drive fetches it and starts it
+    // from a blob URL, which works in the VS Code webview as well as in a plain page.
+    entryPoints: { 'maplibre-worker': join(root, 'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs') },
+    outdir: join(root, 'dist/webview'),
+    platform: 'browser',
+    format: 'iife',
+    target: ['chrome110', 'firefox115', 'safari16'],
+  },
+  {
     entryPoints: { app: join(root, 'src/webview/main.ts') },
     outdir: join(root, 'dist/webview'),
     platform: 'browser',
