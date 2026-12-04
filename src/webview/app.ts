@@ -184,6 +184,8 @@ export class App implements AppContext {
       this.root.dataset.world = id;
       if (id === 'html' && pack) this.root.dataset.worldPack = pack.id;
       else delete this.root.dataset.worldPack;
+      // A world that is not a road gets the whole stage: the dash folds to its bell and badges until asked for.
+      this.cockpit.setCollapsed(id === 'html');
       this.pushRenderState();
     } catch (err) {
       // Graceful fallback for machines without WebGL (PRD §25).
