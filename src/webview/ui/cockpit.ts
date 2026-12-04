@@ -308,6 +308,8 @@ export class Cockpit {
   private updateContextGauge(snap: TourSnapshot): void {
     this.contextGauge.el.hidden = !this.ctx.prefs.contextGauge;
     this.updateCacheDots(snap);
+    // A refuel sweep while a co-pilot compacts its context window.
+    this.contextGauge.sweep(snap.ide.agents.some((ag) => ag.compacting && !ag.parentId));
     const used = snap.activity.context;
     if (used === null) return this.contextGauge.setUnknown('No agent has reported its context window yet');
     const left = Math.round((1 - used) * 100);

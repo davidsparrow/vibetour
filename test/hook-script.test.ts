@@ -100,6 +100,40 @@ describe('bin/vibetour-hook.js', () => {
     expect(JSON.stringify(received)).not.toContain(SECRET);
   });
 
+  it('forwards that a message was displayed, never its text', async () => {
+    const payload = { session_id: '0123456789abcdef', hook_event_name: 'MessageDisplay', turn_id: 't1', message_id: 'm1', index: 0, final: true, delta: `Here is the token: ${SECRET}\n` };
+    const run = await runHook(home, { stdin: JSON.stringify(payload) });
+    expect(run).toMatchObject({ code: 0, stdout: '', stderr: '' });
+    expect(received).toEqual([[{ type: 'agent.pulse', agentId: 'claude:01234567' }]]);
+    expect(JSON.stringify(received)).not.toContain(SECRET);
+  });
+
+  it("forwards a sub-agent's id and type, a compaction's trigger and a permission request's tool, and nothing more", async () => {
+    const send = async (payload: Record<string, unknown>) => {
+      received.length = 0;
+      const run = await runHook(home, { stdin: JSON.stringify({ session_id: '0123456789abcdef', ...payload }) });
+      expect(run).toMatchObject({ code: 0, stdout: '', stderr: '' });
+      expect(JSON.stringify(received)).not.toContain(SECRET);
+      return received[0];
+    };
+    expect(await send({ hook_event_name: 'SubagentStart', agent_id: 'agent-abc123', agent_type: 'Explore' })).toEqual([
+      { type: 'agent', agentId: 'claude:01234567:sub:agent-abc123', name: 'COMMS', role: 'comms', status: 'working', detail: 'Explore', parentId: 'claude:01234567' },
+    ]);
+    expect(await send({ hook_event_name: 'SubagentStop', agent_id: 'agent-abc123', agent_type: 'Explore', agent_transcript_path: `/x/${SECRET}.jsonl`, last_assistant_message: SECRET })).toEqual([
+      { type: 'agent.remove', agentId: 'claude:01234567:sub:agent-abc123' },
+    ]);
+    await send({ hook_event_name: 'UserPromptSubmit', prompt: SECRET });
+    expect(await send({ hook_event_name: 'PreCompact', trigger: 'auto', custom_instructions: SECRET })).toEqual([
+      { type: 'agent', agentId: 'claude:01234567', name: 'Claude', role: 'copilot', status: 'tool', detail: 'Compacting context', compacting: true },
+    ]);
+    expect(await send({ hook_event_name: 'PostCompact', trigger: 'auto', compact_summary: SECRET })).toEqual([
+      { type: 'agent', agentId: 'claude:01234567', name: 'Claude', role: 'copilot', status: 'working', detail: 'Working on your request', compacting: false },
+    ]);
+    expect(await send({ hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: `echo ${SECRET}` }, permission_suggestions: [{ rules: [{ ruleContent: SECRET }] }] })).toEqual([
+      { type: 'agent', agentId: 'claude:01234567', name: 'Claude', role: 'copilot', status: 'waiting', ask: 'approval', tool: 'Bash', detail: 'Needs your approval to use Bash' },
+    ]);
+  });
+
   it('accepts Codex notify payloads as the last argument', async () => {
     const notify = { type: 'agent-turn-complete', 'turn-id': '1', 'last-assistant-message': SECRET, 'input-messages': ['secret'] };
     const run = await runHook(home, { args: ['--provider', 'codex', JSON.stringify(notify)] });

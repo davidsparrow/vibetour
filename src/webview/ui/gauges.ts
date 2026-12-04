@@ -146,10 +146,21 @@ export class Gauge {
       if (this.hotArc) this.hotArc.style.strokeDashoffset = `${this.hotLength * (1 - split.hot)}`;
       this.el.classList.toggle('gauge-in-zone', split.inZone);
       this.needle.style.transform = `rotate(${START + SWEEP * v}deg)`;
+      // Where the needle stands, for the sweep animation to start from.
+      this.needle.style.setProperty('--needle', `${START + SWEEP * v}deg`);
       this.el.setAttribute('aria-valuenow', String(Math.round(v * 100)));
     }
     text(this.readout, readout);
     if (valueText) this.el.setAttribute('aria-valuetext', valueText);
+  }
+
+  /**
+   * A refuel sweep: the needle swings from its reading towards full and back, and the arc
+   * breathes, while something refills the gauge (the Context gauge during a compaction).
+   * Off, the needle settles back on the reading.
+   */
+  sweep(on: boolean): void {
+    this.el.classList.toggle('gauge-sweep', on);
   }
 
   /**

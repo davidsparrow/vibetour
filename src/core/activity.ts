@@ -156,6 +156,10 @@ export class ActivityEngine {
         if (e.status === 'working' || e.status === 'tool') this.agent.add(e.at, 0.5);
         if (e.status === 'tool') this.countTool(e.at);
         break;
+      case 'agent.pulse':
+        // The agent is talking: a nudge to the tachometer, nothing on the Tools dial.
+        this.agent.add(e.at, 0.25);
+        break;
       case 'process.start':
         this.agent.add(e.at, 0.4);
         this.countTool(e.at);

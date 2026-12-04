@@ -52,10 +52,14 @@ export interface AgentSnapshot {
   /** While waiting for approval: the tool. Hidden in streaming mode. */
   tool?: string;
   since: number;
+  /** When the agent last said something; the CB band's talk light flashes on each change. */
+  lastOutputAt?: number;
   parentId?: string;
   context?: number;
   /** The session's prompt cache, when the agent reports it. */
   cache?: CacheSnapshot;
+  /** True while the agent compacts its context window: the Context gauge sweeps. */
+  compacting?: boolean;
 }
 
 export interface PullRequestSnapshot {

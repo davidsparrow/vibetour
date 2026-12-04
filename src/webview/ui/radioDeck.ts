@@ -19,6 +19,8 @@ const WATCH_MS = 10_000;
 /** No sound this long after tuning: try once more, then give up. */
 const TUNE_TIMEOUT_MS = 15_000;
 const PRESETS_REQUEST = 'presets';
+/** A word older than this when the pane opens does not flash the talk light. */
+const TALK_FRESH_MS = 3_000;
 
 type Status = 'off' | 'tuning' | 'live' | 'error';
 type Knob = 'bass' | 'treble' | 'fader' | 'balance';
@@ -56,6 +58,9 @@ export class RadioDeck {
   private readonly fmBody = h('div', { class: 'deck-body deck-fm' });
   private readonly cbBody = h('div', { class: 'deck-body deck-cb' });
   private readonly cbList = h('div', { class: 'deck-cb-list' });
+  /** Each agent's row on the CB band, and the last time it was heard talking. */
+  private readonly cbRows = new Map<string, HTMLElement>();
+  private readonly talked = new Map<string, number>();
   private readonly note = h('p', { class: 'deck-note small muted' });
   private readonly localTitle = h('h4', {}, 'Local stations');
   private readonly localList = h('div', { class: 'deck-list' });
@@ -258,6 +263,7 @@ export class RadioDeck {
     toggle(this.bands.cb, 'alert', agents.some((a) => a.status === 'waiting' || a.status === 'error'));
     const key = JSON.stringify(agents.map((a) => [a.id, a.name, a.role, a.status, a.detail]));
     renderKeyed(this.cbList, key, () => {
+      this.cbRows.clear();
       if (!agents.length) {
         this.cbList.append(
           h('p', { class: 'muted' }, 'No agents on the air.'),
@@ -266,17 +272,38 @@ export class RadioDeck {
         return;
       }
       for (const ag of agents) {
-        this.cbList.append(
-          h(
-            'div',
-            { class: `station status-${ag.status}` },
-            h('span', { class: 'station-role' }, ROLE_LABEL[ag.role] ?? ag.role),
-            h('div', { class: 'station-body' }, h('strong', {}, ag.name), h('span', {}, ag.detail ?? STATUS_LABEL[ag.status])),
-            h('span', { class: 'station-status' }, STATUS_LABEL[ag.status]),
-          ),
+        const station = h(
+          'div',
+          { class: `station status-${ag.status}` },
+          h('span', { class: 'station-talk', 'aria-hidden': 'true' }),
+          h('span', { class: 'station-role' }, ROLE_LABEL[ag.role] ?? ag.role),
+          h('div', { class: 'station-body' }, h('strong', {}, ag.name), h('span', {}, ag.detail ?? STATUS_LABEL[ag.status])),
+          h('span', { class: 'station-status' }, STATUS_LABEL[ag.status]),
         );
+        this.cbRows.set(ag.id, station);
+        this.cbList.append(station);
       }
     });
+    this.flashTalk(agents);
+  }
+
+  /** The talk light beside an agent flashes each time it says something: a new `lastOutputAt`. */
+  private flashTalk(agents: AgentSnapshot[]): void {
+    const seen = new Set<string>();
+    for (const ag of agents) {
+      seen.add(ag.id);
+      const last = this.talked.get(ag.id);
+      if (ag.lastOutputAt === undefined || ag.lastOutputAt === last) continue;
+      this.talked.set(ag.id, ag.lastOutputAt);
+      // The first snapshot after the pane opens is not a new word.
+      if (last === undefined && Date.now() - ag.lastOutputAt > TALK_FRESH_MS) continue;
+      const station = this.cbRows.get(ag.id);
+      if (!station) continue;
+      station.classList.remove('talking');
+      void station.offsetWidth; // restart the animation
+      station.classList.add('talking');
+    }
+    for (const id of this.talked.keys()) if (!seen.has(id)) this.talked.delete(id);
   }
 
   onMusic(music: MusicState): void {

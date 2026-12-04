@@ -78,14 +78,14 @@ Not in the standard yet:
   | Activity (speedometer) | Your coding; zero while the car is stopped |
   | Agents | How many agents are at work, crew included |
   | Tools | Tool calls and commands in the last minute |
-  | Context | How much of your agent's context window is left |
+  | Context | How much of your agent's context window is left; a refuel sweep while Claude compacts |
   | Prompt cache (two dots under Context) | How much of the session's input Claude read from its cache, and the minutes until the cache goes cold |
   | Temperature (Issues) | Warnings and errors |
   | Changes | Files changed and not committed, like the Source Control badge; click it to open Source Control |
   | Journey | How far along the journey is: empty as you set off, full on arrival |
   | Battery | Laptop battery as five lights, where the browser reports it |
   | Alerts (bell) | What needs you now: a question, a plan, an approval, an agent that stopped, a failing build, your turn, a PR of yours with failing CI, a conflict or requested changes, and changed files. The bells light red, orange or blue; the Alerts tab lists them, and the alert that stopped the car rides on the stop card. One click goes there |
-  | Radio | Internet radio and your agents on CB |
+  | Radio | Internet radio and your agents on CB, with a talk light that flashes as each one speaks |
   | PRs | The repository's open pull requests, with a lit branch on the ones on your branch (after you connect GitHub) |
   | Console | Running commands, and recent activity and your Git timeline |
   | Glovebox | Project docs |
