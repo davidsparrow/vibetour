@@ -69,7 +69,7 @@ export class SettingsPanel {
           'section',
           {},
           h('h2', {}, 'World'),
-          segmented<WorldId>('Stage', WORLDS.filter((w) => !w.packOnly).map((w) => [w.id, w.label] as [WorldId, string]), p.world, (pr, v) => (pr.world = v)),
+          segmented<WorldId>('Stage', WORLDS.filter((w) => !w.packOnly && (!w.experimental || p.world === w.id || !!p.worldKeys.mapillary)).map((w) => [w.id, w.label] as [WorldId, string]), p.world, (pr, v) => (pr.world = v)),
           h('p', { class: 'small muted' }, WORLDS.find((w) => w.id === p.world)?.hint ?? ''),
           worldNote ? h('p', { class: 'small muted' }, worldNote) : null,
           ...(p.world === 'map'
@@ -79,11 +79,9 @@ export class SettingsPanel {
                 h('p', { class: 'small muted' }, 'Map © OpenFreeMap and OpenStreetMap contributors; terrain from the AWS Terrain Tiles. Tiles are fetched from those services as you drive; nothing about your project is sent.'),
               ]
             : []),
+          keyRow('Mapillary client token', p.world === 'street' ? 'From mapillary.com › dashboard › developers. Kept on this display only' : 'Unlocks the experimental Street photos stage. From mapillary.com › dashboard › developers; kept on this display only', 'mapillary'),
           ...(p.world === 'street'
-            ? [
-                keyRow('Mapillary client token', 'From mapillary.com › dashboard › developers. Kept on this display only', 'mapillary'),
-                h('p', { class: 'small muted' }, 'Photos © their Mapillary contributors, CC BY-SA 4.0. The photo search sends only the road’s coordinates to Mapillary.'),
-              ]
+            ? [h('p', { class: 'small muted' }, 'Photos © their Mapillary contributors, CC BY-SA 4.0. The photo search sends only the road’s coordinates to Mapillary.')]
             : []),
         ),
         h(
