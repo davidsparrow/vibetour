@@ -1,7 +1,8 @@
 import { findVariant, resolveEnv, type JourneyPack } from '../core/packs';
 import { mergePrefs, type Catalog, type ClientPrefs, type DisplayMode, type HostInfo, type HostMessage, type TourSnapshot } from '../core/protocol';
 import { Soundscape } from './audio/soundscape';
-import { hashString, TourRenderer, type RenderState } from './renderer/TourRenderer';
+import { hashString, type RenderState } from './renderer/TourRenderer';
+import { createWorld, worldInfo, type World } from './worlds';
 import type { Transport } from './transport';
 import { batteryStatus, type BatteryReading, type BatteryStatus } from './ui/battery';
 import { captionFor, composeCapture, downloadCanvas } from './ui/capture';
@@ -31,8 +32,12 @@ export class App implements AppContext {
 
   private readonly root: HTMLElement;
   private readonly sceneEl = h('div', { class: 'scene' });
-  private readonly canvas = h('canvas', { class: 'scene-canvas', 'aria-hidden': 'true' }) as HTMLCanvasElement;
-  private renderer?: TourRenderer;
+  /** What fills the stage: the procedural drive, the map drive or the street photos (Settings › World). */
+  private worldImpl?: World;
+  /** Pack worlds that failed on this display; they show the scenic drive until the next journey. */
+  private readonly faultedPacks = new Set<string>();
+  /** Why pack worlds were given up, for the console and the end-to-end checks. */
+  readonly worldFaults: Array<{ packId: string; reason: string; detail?: string; at: number }> = [];
   private readonly cockpit: Cockpit;
   private readonly deck: RadioDeck;
   private readonly picker: Picker;
@@ -62,9 +67,9 @@ export class App implements AppContext {
     this.cockpit = new Cockpit(this, this.deck);
     this.picker = new Picker(this);
     this.passport = new PassportView(this);
-    this.settings = new SettingsPanel(this, (on) => this.setSound(on), () => this.renderer?.stats ?? { fps: 0, pixelRatio: 0 });
+    this.settings = new SettingsPanel(this, (on) => this.setSound(on), () => this.worldImpl?.stats ?? { fps: 0, pixelRatio: 0 });
     this.arrival = new ArrivalCard(this);
-    this.sceneEl.append(this.canvas, h('div', { class: 'scene-fallback' }));
+    this.sceneEl.append(h('div', { class: 'scene-fallback' }));
 
     const modeButtons = MODES.map((m) =>
       h('button', { class: 'mode-btn', 'data-mode': m, 'aria-pressed': 'false', onclick: () => this.setMode(m), title: `${m[0].toUpperCase()}${m.slice(1)} mode (${m[0].toUpperCase()})` }, m === 'dashboard' ? 'Dash' : m[0].toUpperCase() + m.slice(1)),
@@ -98,18 +103,7 @@ export class App implements AppContext {
     if (transport.demo) this.addDemoControls();
     mount.append(this.root);
 
-    try {
-      this.renderer = new TourRenderer(this.canvas, this.prefs);
-      this.renderer.start();
-      this.canvas.addEventListener('webglcontextlost', (e) => {
-        e.preventDefault();
-        this.root.classList.add('no-webgl');
-      });
-    } catch (err) {
-      // Graceful fallback for machines without WebGL (PRD §25).
-      console.warn('VibeTour: WebGL unavailable', err);
-      this.root.classList.add('no-webgl');
-    }
+    this.mountWorld(this.prefs.world);
 
     this.applyPrefs();
     transport.onMessage((m) => this.onMessage(m));
@@ -119,6 +113,85 @@ export class App implements AppContext {
     this.bindIdle();
     this.watchBattery();
     window.setInterval(() => this.tickSound(), 400);
+  }
+
+  /** The procedural renderer, when that world is up: kept for the end-to-end tests and the console. */
+  get renderer(): unknown {
+    return (this.worldImpl as { renderer?: unknown } | undefined)?.renderer;
+  }
+
+  /** The stage, for the end-to-end tests and the console. */
+  get world(): World | undefined {
+    return this.worldImpl;
+  }
+
+  /** The world this pack can show: a world that drives the real road needs the pack's road geometry. */
+  private worldFor(pack: JourneyPack | undefined): ClientPrefs['world'] {
+    // A pack that is its own world (a factory, a garden) brings its stage along, unless it failed this journey.
+    if (pack?.world) return this.faultedPacks.has(pack.id) ? 'procedural' : 'html';
+    const id = this.prefs.world;
+    if (worldInfo(id).needsGeo && pack && !pack.geo?.route) return 'procedural';
+    return id;
+  }
+
+  /** What tells one mounted world from another: pack worlds are one per pack. */
+  private worldKeyFor(id: ClientPrefs['world'], pack: JourneyPack | undefined): string {
+    return id === 'html' && pack ? `html:${pack.id}` : id;
+  }
+
+  private mountedWorldKey(): string | undefined {
+    const w = this.worldImpl;
+    if (!w) return undefined;
+    return w.id === 'html' ? `html:${(w as { packId?: string }).packId ?? ''}` : w.id;
+  }
+
+  /** The world the stage should show differs from the one on it. */
+  private worldStale(pack: JourneyPack | undefined): boolean {
+    return !!this.worldImpl && this.worldKeyFor(this.worldFor(pack), pack) !== this.mountedWorldKey();
+  }
+
+  /** Builds the world and puts it on the stage; a world that can't start falls back to the CSS scenery. */
+  private mountWorld(id: ClientPrefs['world']): void {
+    const pack = this.renderState()?.pack;
+    const effective = this.worldFor(pack);
+    if (effective === 'procedural' && worldInfo(id).needsGeo && pack && this.worldImpl?.id !== effective) this.toast(`${pack.title} has no road geometry yet; showing the scenic drive there.`);
+    id = effective;
+    if (this.mountedWorldKey() === this.worldKeyFor(id, pack)) return;
+    this.worldImpl?.dispose();
+    this.worldImpl = undefined;
+    this.root.classList.remove('no-webgl');
+    try {
+      const packWorld =
+        id === 'html' && pack
+          ? {
+              pack,
+              base: this.host?.packBase?.[pack.id],
+              onFault: (reason: string, detail?: string) => {
+                console.warn(`VibeTour: the ${pack.title} world was given up (${reason})`, detail ?? '');
+                this.worldFaults.push({ packId: pack.id, reason, detail, at: Date.now() });
+                this.faultedPacks.add(pack.id);
+                this.toast(reason === 'silent' ? `${pack.title} stopped answering; showing the scenic drive instead.` : `${pack.title} could not start${detail ? `: ${detail}` : ''}; showing the scenic drive instead.`);
+                this.mountWorld(this.prefs.world);
+              },
+            }
+          : undefined;
+      const world = createWorld(id, this.prefs, () => this.root.classList.add('no-webgl'), packWorld);
+      this.sceneEl.prepend(world.el);
+      world.setPrefs(this.prefs);
+      world.setMode(this.prefs.mode);
+      world.start();
+      this.worldImpl = world;
+      this.root.dataset.world = id;
+      if (id === 'html' && pack) this.root.dataset.worldPack = pack.id;
+      else delete this.root.dataset.worldPack;
+      // A world that is not a road gets the whole stage: the dash folds to its bell and badges until asked for.
+      this.cockpit.setCollapsed(id === 'html');
+      this.pushRenderState();
+    } catch (err) {
+      // Graceful fallback for machines without WebGL (PRD §25).
+      console.warn('VibeTour: the world could not start', err);
+      this.root.classList.add('no-webgl');
+    }
   }
 
   // ------------------------------------------------------------ AppContext
@@ -186,13 +259,17 @@ export class App implements AppContext {
   }
 
   capture(caption?: string): void {
-    if (!this.renderer || !this.catalog) {
-      this.toast('Capture needs WebGL.');
+    void this.captureAsync(caption);
+  }
+
+  private async captureAsync(caption?: string): Promise<void> {
+    const source = await this.worldImpl?.capture();
+    if (!source || !this.catalog) {
+      this.toast(this.worldImpl?.id === 'street' ? 'Street photos belong to their photographers; capture draws the other worlds.' : 'Capture needs WebGL.');
       return;
     }
     const j = this.snapshot?.journey;
     const pack = (j && this.pack(j.packId)) ?? this.catalog.packs[0];
-    const source = this.renderer.capture();
     const project = this.prefs.captureIncludeProject && !this.snapshot?.privacy.streaming ? this.snapshot?.ide.project ?? this.host?.projectName : undefined;
     const canvas = composeCapture(source, pack, { caption: caption ?? captionFor(pack, this.snapshot), project, snapshot: this.snapshot });
     const fileName = `vibetour-${pack.id}-${new Date().toISOString().slice(0, 10)}.png`;
@@ -271,11 +348,14 @@ export class App implements AppContext {
   private onSnapshot(snap: TourSnapshot): void {
     const prev = this.snapshot;
     this.snapshot = snap;
+    // A new journey gives a pack world that failed another chance.
+    if (snap.journey && snap.journey.id !== prev?.journey?.id) this.faultedPacks.clear();
     if (snap.journey) this.lastPackId = snap.journey.packId;
     if (snap.announce) text(this.announcer, snap.announce);
     text(this.summary, this.describe(snap));
     this.cockpit.update(snap);
     this.arrival.update(snap);
+    this.worldImpl?.setSnapshot?.(snap);
     toggle(this.root, 'has-journey', !!snap.journey);
     toggle(this.root, 'stopped', snap.motion.stopped);
     if (!prev || prev.journey?.id !== snap.journey?.id || prev.journey?.scene.id !== snap.journey?.scene.id || prev.motion.behavior !== snap.motion.behavior || Math.abs((prev.journey?.progress ?? 0) - (snap.journey?.progress ?? 0)) > 0.002 || prev.motion.targetSpeed !== snap.motion.targetSpeed) {
@@ -306,6 +386,7 @@ export class App implements AppContext {
       return {
         pack,
         worldKey: `show:${pack.id}:${variant.id}`,
+        variantId: variant.id,
         seed: hashString(pack.id),
         timeOfDay: variant.timeOfDay,
         weather: variant.weather,
@@ -323,6 +404,7 @@ export class App implements AppContext {
     return {
       pack,
       worldKey: `${j.id}:${j.variantId}`,
+      variantId: j.variantId,
       seed: hashString(j.id),
       timeOfDay: j.timeOfDay,
       arrivalTimeOfDay: j.arrivalTimeOfDay,
@@ -338,8 +420,10 @@ export class App implements AppContext {
 
   private pushRenderState(): void {
     const st = this.renderState();
-    if (st && this.renderer) {
-      this.renderer.setState(st);
+    // The journey's pack may have changed to one the chosen world can't drive, or back.
+    if (st && this.worldStale(st.pack)) this.mountWorld(this.prefs.world);
+    if (st && this.worldImpl) {
+      this.worldImpl.setState(st);
       this.sound.setScene(st.pack, this.prefs.noWeather ? 'clear' : st.weather, st.timeOfDay === 'night' || st.timeOfDay === 'dusk' ? 1 : 0);
     }
   }
@@ -362,8 +446,9 @@ export class App implements AppContext {
       toggle(soundBtn, 'on', p.audio.enabled);
       soundBtn.setAttribute('aria-pressed', p.audio.enabled ? 'true' : 'false');
     }
-    this.renderer?.setPrefs(p);
-    this.renderer?.setMode(p.mode);
+    if (this.worldStale(this.renderState()?.pack)) this.mountWorld(p.world);
+    this.worldImpl?.setPrefs(p);
+    this.worldImpl?.setMode(p.mode);
     this.sound.setPrefs(p.audio);
     this.deck.applyPrefs();
     this.cockpit.syncRadio();
@@ -380,8 +465,8 @@ export class App implements AppContext {
 
   private tickSound(): void {
     const st = this.renderState();
-    if (!this.renderer || !st) return;
-    this.sound.update(this.snapshot, this.renderer.stats.speed, st.pack.cruiseSpeed, 0);
+    if (!this.worldImpl || !st) return;
+    this.sound.update(this.snapshot, this.worldImpl.stats.speed, st.pack.cruiseSpeed, 0);
   }
 
   private syncOverlays(): void {

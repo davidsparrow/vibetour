@@ -12,8 +12,16 @@
   "travelMode": "drive",
   "drivingSide": "right",
   "description": "Lakeside Interlaken, the Lütschine valley, chalets and waterfalls, and the Eiger's north face waiting at the end of the road.",
-  "tags": ["mountains", "snow", "lakes", "chalets"],
-  "moods": ["mountains", "quiet"],
+  "tags": [
+    "mountains",
+    "snow",
+    "lakes",
+    "chalets"
+  ],
+  "moods": [
+    "mountains",
+    "quiet"
+  ],
   "cruiseSpeed": 17,
   "route": {
     "name": "Grindelwaldstrasse",
@@ -21,19 +29,84 @@
     "to": "Grindelwald",
     "distanceLabel": "Up the valley beneath the Eiger",
     "waypoints": [
-      { "name": "Interlaken", "at": 0, "x": 0.2, "y": 0.22 },
-      { "name": "Wilderswil", "at": 0.18, "x": 0.3, "y": 0.32 },
-      { "name": "Zweilütschinen", "at": 0.42, "x": 0.45, "y": 0.5 },
-      { "name": "Burglauenen", "at": 0.7, "x": 0.63, "y": 0.6 },
-      { "name": "Grindelwald", "at": 1, "x": 0.8, "y": 0.55 }
+      {
+        "name": "Interlaken",
+        "at": 0,
+        "x": 0.2,
+        "y": 0.22,
+        "lon": 7.85851,
+        "lat": 46.68552
+      },
+      {
+        "name": "Wilderswil",
+        "at": 0.18,
+        "x": 0.3,
+        "y": 0.32,
+        "lon": 7.86299,
+        "lat": 46.66339
+      },
+      {
+        "name": "Zweilütschinen",
+        "at": 0.42,
+        "x": 0.45,
+        "y": 0.5,
+        "lon": 7.8998,
+        "lat": 46.6326
+      },
+      {
+        "name": "Burglauenen",
+        "at": 0.7,
+        "x": 0.63,
+        "y": 0.6,
+        "lon": 7.97437,
+        "lat": 46.63683
+      },
+      {
+        "name": "Grindelwald",
+        "at": 1,
+        "x": 0.8,
+        "y": 0.55,
+        "lon": 8.03675,
+        "lat": 46.62427
+      }
     ]
   },
-  "ticket": { "priceLabel": "Included", "original": true, "badges": ["VibeTour Original", "Route Journey"], "approxMinutes": 75 },
+  "ticket": {
+    "priceLabel": "Free",
+    "original": true,
+    "badges": [
+      "VibeTour Original",
+      "Route Journey"
+    ],
+    "approxMinutes": 75
+  },
   "variants": [
-    { "id": "morning", "label": "Alpine Morning", "timeOfDay": "morning", "weather": "clear", "default": true },
-    { "id": "bluebird", "label": "Bluebird Day", "timeOfDay": "day", "weather": "clear" },
-    { "id": "first-snow", "label": "First Snow", "timeOfDay": "day", "weather": "snow" },
-    { "id": "alpenglow", "label": "Alpenglow", "timeOfDay": "golden", "arrivalTimeOfDay": "dusk", "weather": "clear" }
+    {
+      "id": "morning",
+      "label": "Alpine Morning",
+      "timeOfDay": "morning",
+      "weather": "clear",
+      "default": true
+    },
+    {
+      "id": "bluebird",
+      "label": "Bluebird Day",
+      "timeOfDay": "day",
+      "weather": "clear"
+    },
+    {
+      "id": "first-snow",
+      "label": "First Snow",
+      "timeOfDay": "day",
+      "weather": "snow"
+    },
+    {
+      "id": "alpenglow",
+      "label": "Alpenglow",
+      "timeOfDay": "golden",
+      "arrivalTimeOfDay": "dusk",
+      "weather": "clear"
+    }
   ],
   "palette": {
     "ground": "#6f9a4a",
@@ -47,12 +120,28 @@
     "foliageDark": "#2c5233",
     "water": "#3c8fb0",
     "building": "#e9e2d4",
-    "accents": ["#c43c2f", "#f2c14e", "#6b4a32"]
+    "accents": [
+      "#c43c2f",
+      "#f2c14e",
+      "#6b4a32"
+    ]
   },
   "environment": {
-    "left": { "terrain": "mountains", "height": 220 },
-    "right": { "terrain": "mountains", "height": 160 },
-    "props": { "pine": 4, "chalet": 0.6, "snowpole": 1, "rock": 1, "broadleaf": 0.5 },
+    "left": {
+      "terrain": "mountains",
+      "height": 220
+    },
+    "right": {
+      "terrain": "mountains",
+      "height": 160
+    },
+    "props": {
+      "pine": 4,
+      "chalet": 0.6,
+      "snowpole": 1,
+      "rock": 1,
+      "broadleaf": 0.5
+    },
     "curvature": 1.1,
     "hilliness": 0.8,
     "checkpoint": "tunnel",
@@ -66,91 +155,1085 @@
         "label": "Interlaken lakeside",
         "weight": 1,
         "env": {
-          "left": { "terrain": "mountains", "height": 140 },
-          "right": { "terrain": "lake", "height": 180 },
-          "props": { "chalet": 1.5, "streetlight": 1.2, "broadleaf": 2, "pine": 1 },
+          "left": {
+            "terrain": "mountains",
+            "height": 140
+          },
+          "right": {
+            "terrain": "lake",
+            "height": 180
+          },
+          "props": {
+            "chalet": 1.5,
+            "streetlight": 1.2,
+            "broadleaf": 2,
+            "pine": 1
+          },
           "curvature": 0.5
         },
-        "next": ["valley"]
+        "next": [
+          "valley"
+        ]
       },
       "valley": {
         "kind": "cruise",
         "label": "Lütschine valley",
         "weight": 2.5,
-        "env": { "props": { "pine": 5, "rock": 1, "chalet": 0.4, "snowpole": 1 } },
-        "next": ["falls", "tunnel"]
+        "env": {
+          "props": {
+            "pine": 5,
+            "rock": 1,
+            "chalet": 0.4,
+            "snowpole": 1
+          }
+        },
+        "next": [
+          "falls",
+          "tunnel"
+        ]
       },
       "falls": {
         "kind": "landmark",
         "label": "Lauterbrunnen falls",
         "weight": 1.2,
-        "env": { "landmark": "waterfall", "landmarkSide": "left", "props": { "pine": 3, "chalet": 0.8 } },
-        "next": ["meadows"]
+        "env": {
+          "landmark": "waterfall",
+          "landmarkSide": "left",
+          "props": {
+            "pine": 3,
+            "chalet": 0.8
+          }
+        },
+        "next": [
+          "meadows"
+        ]
       },
       "tunnel": {
         "kind": "transition",
         "label": "Alpine tunnel",
         "weight": 0.8,
-        "env": { "tunnel": true, "props": { "pine": 4 } },
-        "next": ["meadows"]
+        "env": {
+          "tunnel": true,
+          "props": {
+            "pine": 4
+          }
+        },
+        "next": [
+          "meadows"
+        ]
       },
       "meadows": {
         "kind": "cruise",
         "label": "Meadows of Zweilütschinen",
         "weight": 2,
         "env": {
-          "left": { "terrain": "hills", "height": 70 },
-          "right": { "terrain": "mountains", "height": 200 },
-          "props": { "chalet": 2, "sheep": 1.2, "pine": 1.5, "broadleaf": 1 },
+          "left": {
+            "terrain": "hills",
+            "height": 70
+          },
+          "right": {
+            "terrain": "mountains",
+            "height": 200
+          },
+          "props": {
+            "chalet": 2,
+            "sheep": 1.2,
+            "pine": 1.5,
+            "broadleaf": 1
+          },
           "curvature": 0.8
         },
-        "next": ["chapel"]
+        "next": [
+          "chapel"
+        ]
       },
       "chapel": {
         "kind": "landmark",
         "label": "Chapel above the valley",
         "weight": 1,
-        "env": { "landmark": "chapel", "landmarkSide": "right", "props": { "pine": 3, "chalet": 1 } },
-        "next": ["switchbacks"]
+        "env": {
+          "landmark": "chapel",
+          "landmarkSide": "right",
+          "props": {
+            "pine": 3,
+            "chalet": 1
+          }
+        },
+        "next": [
+          "switchbacks"
+        ]
       },
       "switchbacks": {
         "kind": "cruise",
         "label": "Climb to Grindelwald",
         "weight": 2,
-        "env": { "left": { "terrain": "mountains", "height": 260 }, "props": { "pine": 5, "snowpole": 1.5, "rock": 1.5 }, "curvature": 1.4 },
-        "next": ["grindelwald"]
+        "env": {
+          "left": {
+            "terrain": "mountains",
+            "height": 260
+          },
+          "props": {
+            "pine": 5,
+            "snowpole": 1.5,
+            "rock": 1.5
+          },
+          "curvature": 1.4
+        },
+        "next": [
+          "grindelwald"
+        ]
       },
       "grindelwald": {
         "kind": "arrival",
         "label": "Grindelwald",
         "weight": 1,
         "env": {
-          "left": { "terrain": "mountains", "height": 300 },
-          "right": { "terrain": "hills", "height": 90 },
-          "props": { "chalet": 4, "pine": 2, "streetlight": 1, "lantern": 1 },
+          "left": {
+            "terrain": "mountains",
+            "height": 300
+          },
+          "right": {
+            "terrain": "hills",
+            "height": 90
+          },
+          "props": {
+            "chalet": 4,
+            "pine": 2,
+            "streetlight": 1,
+            "lantern": 1
+          },
           "curvature": 0.6
         }
       }
     }
   },
   "scenicStops": [
-    { "name": "a viewpoint below the Eiger", "kind": "viewpoint" },
-    { "name": "a lakeside café in Interlaken", "kind": "cafe" },
-    { "name": "a hairpin pull-out", "kind": "overlook" },
-    { "name": "a mountain inn", "kind": "hotel" },
-    { "name": "the Lauterbrunnen valley floor", "kind": "village" }
+    {
+      "name": "a viewpoint below the Eiger",
+      "kind": "viewpoint"
+    },
+    {
+      "name": "a lakeside café in Interlaken",
+      "kind": "cafe"
+    },
+    {
+      "name": "a hairpin pull-out",
+      "kind": "overlook"
+    },
+    {
+      "name": "a mountain inn",
+      "kind": "hotel"
+    },
+    {
+      "name": "the Lauterbrunnen valley floor",
+      "kind": "village"
+    }
   ],
-  "arrival": { "name": "Grindelwald", "scene": "the north face of the Eiger" },
+  "arrival": {
+    "name": "Grindelwald",
+    "scene": "the north face of the Eiger"
+  },
   "facts": [
     "The Eiger's north face rises roughly 1,800 metres above Grindelwald.",
     "Staubbach Falls in Lauterbrunnen drops nearly 300 metres.",
     "Interlaken sits on the narrow strip of land between Lake Thun and Lake Brienz."
   ],
-  "audio": { "ambience": ["birds", "stream", "wind"] },
+  "audio": {
+    "ambience": [
+      "birds",
+      "stream",
+      "wind"
+    ]
+  },
   "provenance": {
     "creator": "VibeTour Originals",
     "generation": "procedural",
     "license": "Included with VibeTour",
-    "sources": ["Procedural environment inspired by the Bernese Oberland"]
+    "sources": [
+      "Procedural environment inspired by the Bernese Oberland"
+    ]
+  },
+  "geo": {
+    "route": [
+      [
+        7.85699,
+        46.68513
+      ],
+      [
+        7.85707,
+        46.6849
+      ],
+      [
+        7.85668,
+        46.68455
+      ],
+      [
+        7.85756,
+        46.68406
+      ],
+      [
+        7.85775,
+        46.68418
+      ],
+      [
+        7.86088,
+        46.68462
+      ],
+      [
+        7.86128,
+        46.68466
+      ],
+      [
+        7.86141,
+        46.68457
+      ],
+      [
+        7.86142,
+        46.68402
+      ],
+      [
+        7.86209,
+        46.68151
+      ],
+      [
+        7.8629,
+        46.6814
+      ],
+      [
+        7.86358,
+        46.68106
+      ],
+      [
+        7.86419,
+        46.6804
+      ],
+      [
+        7.86482,
+        46.6793
+      ],
+      [
+        7.86494,
+        46.67884
+      ],
+      [
+        7.8647,
+        46.67801
+      ],
+      [
+        7.86475,
+        46.67773
+      ],
+      [
+        7.86612,
+        46.67558
+      ],
+      [
+        7.86774,
+        46.67182
+      ],
+      [
+        7.86769,
+        46.67155
+      ],
+      [
+        7.86802,
+        46.67123
+      ],
+      [
+        7.86876,
+        46.66963
+      ],
+      [
+        7.8694,
+        46.6689
+      ],
+      [
+        7.86999,
+        46.66757
+      ],
+      [
+        7.86999,
+        46.66715
+      ],
+      [
+        7.86889,
+        46.66537
+      ],
+      [
+        7.86917,
+        46.66461
+      ],
+      [
+        7.86625,
+        46.66343
+      ],
+      [
+        7.86421,
+        46.66242
+      ],
+      [
+        7.86398,
+        46.66264
+      ],
+      [
+        7.86352,
+        46.66282
+      ],
+      [
+        7.86398,
+        46.66264
+      ],
+      [
+        7.86421,
+        46.66242
+      ],
+      [
+        7.86323,
+        46.66194
+      ],
+      [
+        7.86256,
+        46.66149
+      ],
+      [
+        7.86313,
+        46.66102
+      ],
+      [
+        7.86365,
+        46.66037
+      ],
+      [
+        7.86439,
+        46.65904
+      ],
+      [
+        7.86654,
+        46.65589
+      ],
+      [
+        7.86701,
+        46.65548
+      ],
+      [
+        7.86728,
+        46.65478
+      ],
+      [
+        7.86884,
+        46.6526
+      ],
+      [
+        7.86952,
+        46.65184
+      ],
+      [
+        7.87138,
+        46.65079
+      ],
+      [
+        7.87161,
+        46.64972
+      ],
+      [
+        7.87259,
+        46.64877
+      ],
+      [
+        7.87329,
+        46.64779
+      ],
+      [
+        7.87361,
+        46.64697
+      ],
+      [
+        7.87464,
+        46.64568
+      ],
+      [
+        7.87516,
+        46.64521
+      ],
+      [
+        7.87575,
+        46.6449
+      ],
+      [
+        7.87652,
+        46.64475
+      ],
+      [
+        7.8774,
+        46.64444
+      ],
+      [
+        7.87817,
+        46.64376
+      ],
+      [
+        7.87923,
+        46.64336
+      ],
+      [
+        7.88106,
+        46.64243
+      ],
+      [
+        7.88313,
+        46.64183
+      ],
+      [
+        7.88439,
+        46.64136
+      ],
+      [
+        7.88508,
+        46.64088
+      ],
+      [
+        7.88547,
+        46.64046
+      ],
+      [
+        7.88612,
+        46.63925
+      ],
+      [
+        7.88654,
+        46.63894
+      ],
+      [
+        7.88783,
+        46.63828
+      ],
+      [
+        7.88834,
+        46.63771
+      ],
+      [
+        7.88868,
+        46.63749
+      ],
+      [
+        7.89328,
+        46.63622
+      ],
+      [
+        7.89365,
+        46.63586
+      ],
+      [
+        7.89412,
+        46.63455
+      ],
+      [
+        7.89439,
+        46.63417
+      ],
+      [
+        7.89815,
+        46.63191
+      ],
+      [
+        7.89953,
+        46.6312
+      ],
+      [
+        7.90067,
+        46.63044
+      ],
+      [
+        7.90122,
+        46.6307
+      ],
+      [
+        7.90112,
+        46.63093
+      ],
+      [
+        7.89981,
+        46.63241
+      ],
+      [
+        7.89928,
+        46.63321
+      ],
+      [
+        7.89919,
+        46.6333
+      ],
+      [
+        7.89893,
+        46.63328
+      ],
+      [
+        7.89919,
+        46.6333
+      ],
+      [
+        7.89928,
+        46.63321
+      ],
+      [
+        7.90122,
+        46.6307
+      ],
+      [
+        7.90204,
+        46.63097
+      ],
+      [
+        7.90323,
+        46.63103
+      ],
+      [
+        7.9048,
+        46.63167
+      ],
+      [
+        7.90726,
+        46.63151
+      ],
+      [
+        7.90858,
+        46.63116
+      ],
+      [
+        7.90948,
+        46.63113
+      ],
+      [
+        7.9109,
+        46.63157
+      ],
+      [
+        7.91171,
+        46.63167
+      ],
+      [
+        7.91286,
+        46.63198
+      ],
+      [
+        7.91429,
+        46.63252
+      ],
+      [
+        7.9152,
+        46.63304
+      ],
+      [
+        7.91614,
+        46.6333
+      ],
+      [
+        7.91715,
+        46.63381
+      ],
+      [
+        7.91861,
+        46.63421
+      ],
+      [
+        7.919,
+        46.63444
+      ],
+      [
+        7.91942,
+        46.63505
+      ],
+      [
+        7.9199,
+        46.63531
+      ],
+      [
+        7.92289,
+        46.63573
+      ],
+      [
+        7.92392,
+        46.63627
+      ],
+      [
+        7.92463,
+        46.63645
+      ],
+      [
+        7.92746,
+        46.63614
+      ],
+      [
+        7.93016,
+        46.63647
+      ],
+      [
+        7.93196,
+        46.63638
+      ],
+      [
+        7.93424,
+        46.63643
+      ],
+      [
+        7.94105,
+        46.63611
+      ],
+      [
+        7.94819,
+        46.63706
+      ],
+      [
+        7.94863,
+        46.63731
+      ],
+      [
+        7.94898,
+        46.63811
+      ],
+      [
+        7.9494,
+        46.63825
+      ],
+      [
+        7.95408,
+        46.63802
+      ],
+      [
+        7.95599,
+        46.63751
+      ],
+      [
+        7.95729,
+        46.63652
+      ],
+      [
+        7.95808,
+        46.63625
+      ],
+      [
+        7.96044,
+        46.63628
+      ],
+      [
+        7.9626,
+        46.63681
+      ],
+      [
+        7.96314,
+        46.63675
+      ],
+      [
+        7.96383,
+        46.6364
+      ],
+      [
+        7.96419,
+        46.63634
+      ],
+      [
+        7.96461,
+        46.63647
+      ],
+      [
+        7.96539,
+        46.63708
+      ],
+      [
+        7.96587,
+        46.63715
+      ],
+      [
+        7.96697,
+        46.63699
+      ],
+      [
+        7.9675,
+        46.63683
+      ],
+      [
+        7.96828,
+        46.63615
+      ],
+      [
+        7.96885,
+        46.63596
+      ],
+      [
+        7.96908,
+        46.63608
+      ],
+      [
+        7.96905,
+        46.63632
+      ],
+      [
+        7.96811,
+        46.63691
+      ],
+      [
+        7.9679,
+        46.63716
+      ],
+      [
+        7.96799,
+        46.63749
+      ],
+      [
+        7.96834,
+        46.63744
+      ],
+      [
+        7.96835,
+        46.63754
+      ],
+      [
+        7.96743,
+        46.63772
+      ],
+      [
+        7.96685,
+        46.63823
+      ],
+      [
+        7.96655,
+        46.63882
+      ],
+      [
+        7.96679,
+        46.63882
+      ],
+      [
+        7.96756,
+        46.63835
+      ],
+      [
+        7.96793,
+        46.63833
+      ],
+      [
+        7.96879,
+        46.63849
+      ],
+      [
+        7.96921,
+        46.63825
+      ],
+      [
+        7.96955,
+        46.63821
+      ],
+      [
+        7.97071,
+        46.6386
+      ],
+      [
+        7.97081,
+        46.63872
+      ],
+      [
+        7.9693,
+        46.63927
+      ],
+      [
+        7.96901,
+        46.63964
+      ],
+      [
+        7.96904,
+        46.63977
+      ],
+      [
+        7.96959,
+        46.6396
+      ],
+      [
+        7.97103,
+        46.6396
+      ],
+      [
+        7.97173,
+        46.63931
+      ],
+      [
+        7.97209,
+        46.63936
+      ],
+      [
+        7.97283,
+        46.63975
+      ],
+      [
+        7.97305,
+        46.63976
+      ],
+      [
+        7.97382,
+        46.63945
+      ],
+      [
+        7.97386,
+        46.63926
+      ],
+      [
+        7.97422,
+        46.63912
+      ],
+      [
+        7.97487,
+        46.63863
+      ],
+      [
+        7.97377,
+        46.63736
+      ],
+      [
+        7.97365,
+        46.63698
+      ],
+      [
+        7.97372,
+        46.6367
+      ],
+      [
+        7.97431,
+        46.63651
+      ],
+      [
+        7.97446,
+        46.63636
+      ],
+      [
+        7.97531,
+        46.63629
+      ],
+      [
+        7.97558,
+        46.63595
+      ],
+      [
+        7.97561,
+        46.63573
+      ],
+      [
+        7.97974,
+        46.63616
+      ],
+      [
+        7.98446,
+        46.63636
+      ],
+      [
+        7.98824,
+        46.63618
+      ],
+      [
+        7.99324,
+        46.63556
+      ],
+      [
+        7.99436,
+        46.63521
+      ],
+      [
+        7.99641,
+        46.63436
+      ],
+      [
+        7.9981,
+        46.6334
+      ],
+      [
+        8.00138,
+        46.63261
+      ],
+      [
+        8.00195,
+        46.63239
+      ],
+      [
+        8.00238,
+        46.63208
+      ],
+      [
+        8.00312,
+        46.63114
+      ],
+      [
+        8.00506,
+        46.6302
+      ],
+      [
+        8.00562,
+        46.62935
+      ],
+      [
+        8.00586,
+        46.62915
+      ],
+      [
+        8.00637,
+        46.62898
+      ],
+      [
+        8.00781,
+        46.62891
+      ],
+      [
+        8.00844,
+        46.62873
+      ],
+      [
+        8.00886,
+        46.62845
+      ],
+      [
+        8.00945,
+        46.62779
+      ],
+      [
+        8.01009,
+        46.62748
+      ],
+      [
+        8.01098,
+        46.62685
+      ],
+      [
+        8.0114,
+        46.62669
+      ],
+      [
+        8.01362,
+        46.62661
+      ],
+      [
+        8.01511,
+        46.62622
+      ],
+      [
+        8.01702,
+        46.62611
+      ],
+      [
+        8.01954,
+        46.62571
+      ],
+      [
+        8.01981,
+        46.62583
+      ],
+      [
+        8.02024,
+        46.62572
+      ],
+      [
+        8.02062,
+        46.62573
+      ],
+      [
+        8.02247,
+        46.62639
+      ],
+      [
+        8.02286,
+        46.62645
+      ],
+      [
+        8.02329,
+        46.62633
+      ],
+      [
+        8.02374,
+        46.62593
+      ],
+      [
+        8.02433,
+        46.62579
+      ],
+      [
+        8.02509,
+        46.62541
+      ],
+      [
+        8.02669,
+        46.62517
+      ],
+      [
+        8.02728,
+        46.62523
+      ],
+      [
+        8.02795,
+        46.62548
+      ],
+      [
+        8.02839,
+        46.62547
+      ],
+      [
+        8.02946,
+        46.62493
+      ],
+      [
+        8.0303,
+        46.62476
+      ],
+      [
+        8.0308,
+        46.62452
+      ],
+      [
+        8.03128,
+        46.62447
+      ],
+      [
+        8.03278,
+        46.62406
+      ],
+      [
+        8.03305,
+        46.62406
+      ],
+      [
+        8.03398,
+        46.62436
+      ],
+      [
+        8.03436,
+        46.6244
+      ],
+      [
+        8.03489,
+        46.62428
+      ],
+      [
+        8.03529,
+        46.62387
+      ],
+      [
+        8.03598,
+        46.62382
+      ],
+      [
+        8.03594,
+        46.62398
+      ],
+      [
+        8.03627,
+        46.62447
+      ],
+      [
+        8.03656,
+        46.6244
+      ],
+      [
+        8.03654,
+        46.62431
+      ]
+    ],
+    "distanceM": 22222,
+    "source": "OSRM public router over OpenStreetMap data (ODbL)",
+    "fetchedAt": "2026-12-01"
   }
 }

@@ -14,6 +14,7 @@ import { PrWatcher } from '../host/prWatcher';
 import { RadioService } from '../host/radio/service';
 import { Throttle } from '../host/throttle';
 import { VERSION } from '../host/version';
+import { loadUserPacks } from '../host/userPacks';
 import { BUILTIN_PACKS } from '../packs';
 import { CompanionServer, generateToken } from '../server/companionServer';
 import { vibetourHome } from '../server/sessionFile';
@@ -59,8 +60,10 @@ async function run(opts: CliOptions): Promise<void> {
   const projectKey = createHash('sha1').update(dir).digest('hex').slice(0, 16);
   const globalStore = new JsonFileStore(join(home, 'state.json'), 1_000, log);
   const projectStore = new JsonFileStore(join(home, 'projects', `${projectKey}.json`), 1_000, log);
+  const userPacks = loadUserPacks(BUILTIN_PACKS.map((p) => p.id), home);
+  for (const problem of userPacks.problems) log(`Pack skipped: ${problem}`);
   const session = new VibeTourSession({
-    packs: BUILTIN_PACKS,
+    packs: [...BUILTIN_PACKS, ...userPacks.packs],
     globalStore,
     projectStore,
     project,
@@ -104,6 +107,7 @@ async function run(opts: CliOptions): Promise<void> {
     companionUrl: opts.streaming ? undefined : server.url,
     capabilities: { openFiles: false, openDocs: false, saveFiles: false, focusIde: false, openLinks: opts.prs, radio: !!radio },
     ...(radio ? { radioStreamBase: `/radio/stream?token=${token}` } : { radioNote: 'Internet radio is off: the companion was started with --no-radio.' }),
+    packBase: Object.fromEntries([...session.packs.values()].filter((p) => p.world).map((p) => [p.id, `/packs/${p.id}/`])),
   });
   const onCommand = (cmd: ClientCommand) => {
     if (session.handleCommand(cmd)) return;
@@ -119,6 +123,7 @@ async function run(opts: CliOptions): Promise<void> {
     token,
     staticDir,
     hostInfo,
+    packDirs: () => userPacks.dirs,
     catalog: () => session.catalog(),
     snapshot: () => session.latestSnapshot,
     prefs: () => globalStore.get<Partial<ClientPrefs>>(PREFS_KEY),

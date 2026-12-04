@@ -32,6 +32,8 @@ export interface CompanionServerOptions {
   token: string;
   /** Directory holding the built browser app (app.js, app.css, favicon.svg). */
   staticDir: string;
+  /** Folders of packs installed by the user, by pack id; served at `/packs/<id>/`. Built-in world packs live under staticDir/packs. */
+  packDirs?(): Map<string, string>;
   hostInfo(): HostInfo;
   catalog(): Catalog;
   snapshot(): TourSnapshot | undefined;
@@ -61,6 +63,7 @@ const MAX_BUFFERED = 4 * 1024 * 1024;
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -279,9 +282,13 @@ export class CompanionServer {
         if (method !== 'GET') return this.send(res, 405, 'Method Not Allowed');
         if (!this.authorized(req, query)) return this.send(res, 401, 'Unauthorized');
         return this.radioStream(res, query.get('station'));
-      default:
+      default: {
         if (method !== 'GET' && method !== 'HEAD') return this.send(res, 404, 'Not Found');
+        const pack = /^\/packs\/([a-z0-9][a-z0-9-]{1,63})\/(.+)$/.exec(path);
+        const dir = pack && this.opts.packDirs?.().get(pack[1]);
+        if (pack && dir) return this.asset(res, pack[2], method === 'HEAD', dir);
         return this.asset(res, path, method === 'HEAD');
+      }
     }
   }
 
@@ -303,21 +310,22 @@ export class CompanionServer {
     });
   }
 
-  private async asset(res: ServerResponse, rawPath: string, headOnly: boolean): Promise<void> {
+  private async asset(res: ServerResponse, rawPath: string, headOnly: boolean, root = this.staticRoot): Promise<void> {
     let decoded: string;
     try {
       decoded = decodeURIComponent(rawPath);
     } catch {
       return this.send(res, 404, 'Not Found');
     }
+    root = resolve(root);
     const segments = decoded.split(/[\\/]+/).filter(Boolean);
     const type = MIME[extname(decoded).toLowerCase()];
-    const file = resolve(this.staticRoot, ...segments);
+    const file = resolve(root, ...segments);
     if (
       !type ||
       decoded.includes('\0') ||
       segments.some((s) => s.startsWith('.')) ||
-      !file.startsWith(this.staticRoot + sep)
+      !file.startsWith(root + sep)
     ) {
       return this.send(res, 404, 'Not Found');
     }

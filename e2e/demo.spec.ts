@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 async function bookFirstJourney(page: Page, objective = 'Onboarding flow') {
-  await page.locator('.picker.show .card').first().getByRole('button', { name: /Get ticket/ }).click();
+  await page.locator('.picker.show .card').first().getByRole('button', { name: /Get Ticket/i }).click();
   await expect(page.locator('.ticket')).toBeVisible();
   await expect(page.getByText('Your ticket is ready.')).toBeVisible();
   await page.getByLabel('Journey objective').fill(objective);
@@ -17,8 +17,8 @@ async function bookFirstJourney(page: Page, objective = 'Onboarding flow') {
 test('opens on "Where do you want to go today?" with every destination', async ({ page }) => {
   await page.goto('/?fresh');
   await expect(page.getByRole('heading', { name: 'Where do you want to go today?' })).toBeVisible();
-  await expect(page.locator('.picker.show .card')).toHaveCount(7);
-  for (const title of ['California Coast', 'Tokyo After Dark', 'Swiss Alpine Morning', 'Tuscany Golden Hour', 'Iceland South Coast', 'Scottish Highlands', 'Mars Colony Drive']) {
+  await expect(page.locator('.picker.show .card')).toHaveCount(9);
+  for (const title of ['California Coast', 'Tokyo After Dark', 'Swiss Alpine Morning', 'Tuscany Golden Hour', 'Iceland South Coast', 'Scottish Highlands', 'Mars Colony Drive', 'Widget Factory', 'Harvest Garden']) {
     await expect(page.locator('.card h3', { hasText: title })).toBeVisible();
   }
   await expect(page.getByRole('button', { name: 'Take me somewhere' })).toBeVisible();
@@ -216,7 +216,7 @@ test('ending or replacing a journey that has not arrived takes a second click', 
 
   await bookFirstJourney(page);
   await page.keyboard.press('g');
-  await page.locator('.picker.show .card').nth(1).getByRole('button', { name: /Get ticket/ }).click();
+  await page.locator('.picker.show .card').nth(1).getByRole('button', { name: /Get Ticket/i }).click();
   await expect(page.getByText(/Departing ends your journey to California Coast/)).toBeVisible();
   await page.getByRole('button', { name: 'Depart now' }).click();
   await expect(page.locator('.picker')).toHaveClass(/show/);

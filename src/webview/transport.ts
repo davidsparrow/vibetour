@@ -57,8 +57,13 @@ export class VsCodeTransport implements Transport {
 
   constructor() {
     window.addEventListener('message', (e: MessageEvent) => {
-      const msg = e.data as HostMessage;
-      if (msg && typeof msg === 'object' && 'type' in msg) for (const h of this.handlers) h(msg);
+      // The extension host's messages come down from VS Code's own frames (same origin as this page).
+      // A world in a sandboxed child frame posts to this window too, from an opaque ("null") origin:
+      // nothing from one of our frames, from a null origin, or tagged as a world message is a HostMessage.
+      if (e.origin === 'null' || e.source === window || Array.from(window.frames).includes(e.source as Window)) return;
+      const msg = e.data as HostMessage & { vt?: unknown };
+      if (!msg || typeof msg !== 'object' || !('type' in msg) || 'vt' in msg) return;
+      for (const h of this.handlers) h(msg);
     });
   }
   send(cmd: ClientCommand): void {

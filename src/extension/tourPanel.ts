@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import * as vscode from 'vscode';
+import { vibetourHome } from '../server/sessionFile';
 import { isClientCommand, type ClientCommand, type HostMessage } from '../core/protocol';
 import { makeNonce, renderAppHtml, webviewCsp } from '../host/html';
 
@@ -50,7 +52,7 @@ export class TourPanel implements vscode.Disposable {
       TourPanel.viewType,
       'VibeTour',
       { viewColumn: column, preserveFocus },
-      { enableScripts: true, localResourceRoots: [root], retainContextWhenHidden: false },
+      { enableScripts: true, localResourceRoots: [root, vscode.Uri.file(join(vibetourHome(), 'packs'))], retainContextWhenHidden: false },
     );
     this.panel = panel;
     this.ready = false;
@@ -83,6 +85,11 @@ export class TourPanel implements vscode.Disposable {
 
   close(): void {
     this.panel?.dispose();
+  }
+
+  /** The URL the open webview loads a local folder or file from, or undefined while the panel is closed. */
+  resourceUrl(uri: vscode.Uri): string | undefined {
+    return this.panel?.webview.asWebviewUri(uri).toString();
   }
 
   /** Reloads the app, e.g. when the radio's stream origin changed and the CSP must follow. */

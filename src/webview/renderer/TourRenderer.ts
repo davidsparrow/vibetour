@@ -12,7 +12,6 @@ import {
   WebGLRenderer,
 } from 'three';
 import type { Behavior } from '../../core/motion';
-import type { EnvParams, JourneyPack, TimeOfDay, Weather } from '../../core/packs';
 import type { ClientPrefs, DisplayMode } from '../../core/protocol';
 import { Backdrop, SkyDome, type BackdropKind } from './sky';
 import { Glows } from './glows';
@@ -27,27 +26,10 @@ import { Tunnels } from './tunnel';
 import { WeatherFx } from './weather';
 import { EnvSchedule, isWater, LANE, RoadPath, resolveEnv, ROAD_HALF, VIEW, type Feature, type ResolvedEnv } from './world';
 
-export interface RenderState {
-  pack: JourneyPack;
-  /** Changes when the journey/variant changes, forcing a fresh world. */
-  worldKey: string;
-  seed: number;
-  timeOfDay: TimeOfDay;
-  arrivalTimeOfDay?: TimeOfDay;
-  weather: Weather;
-  skyTint?: string;
-  progress: number;
-  sceneKey: string;
-  env: EnvParams;
-  behavior: Behavior;
-  targetSpeed: number;
-}
+import type { RenderState, RendererStats } from '../../core/renderState';
 
-export interface RendererStats {
-  fps: number;
-  pixelRatio: number;
-  speed: number;
-}
+export type { RenderState, RendererStats } from '../../core/renderState';
+
 
 const STOPS: Behavior[] = ['scenic-stop', 'pull-over', 'arrived', 'parked'];
 const STATIC_INTERVAL_S = 150;

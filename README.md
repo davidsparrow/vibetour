@@ -32,6 +32,7 @@ All three share one procedural Three.js renderer and one activity/journey engine
   - the tools and which model to use for which slot: OpenRouter, HeyGen, image and video models, FFmpeg
   - what each tier costs
   - what a pack must pass to be sold
+- **[Reactive Worlds](docs/worlds/README.md)** (branch `explore/reactive-worlds`): worlds that need no pre-recorded footage and react to the coding session. A pluggable `World` stage with three worlds so far: the scenic drive, a **Map Drive** on the real road (free tiles, 3D terrain) and a **street photo drive** (Mapillary, your own token). Pick one in Settings › World or with `?world=map`. The document also catalogues the other candidates (live cameras, orbit, generated stills, real-time world models) and what is still open.
 - **[Footage Study](docs/site/footage-study.html):** the October 2026 bake-off behind draft 0.2: five models, two cockpit designs, what worked and what didn't. The scripts are in [tools/footage/](tools/footage/README.md), and the first car is in [cars/](cars/README.md).
 - **[`journey-footage` skill](.claude/skills/journey-footage/SKILL.md):** the step-by-step process for Claude Code, with a [prompt kit](.claude/skills/journey-footage/prompts.md) for realistic tours. Open this repo in Claude Code and ask it to make footage for a journey.
 
@@ -77,14 +78,14 @@ Not in the standard yet:
   | Activity (speedometer) | Your coding; zero while the car is stopped |
   | Agents | How many agents are at work, crew included |
   | Tools | Tool calls and commands in the last minute |
-  | Context | How much of your agent's context window is left |
+  | Context | How much of your agent's context window is left; a refuel sweep while Claude compacts |
   | Prompt cache (two dots under Context) | How much of the session's input Claude read from its cache, and the minutes until the cache goes cold |
   | Temperature (Issues) | Warnings and errors |
   | Changes | Files changed and not committed, like the Source Control badge; click it to open Source Control |
   | Journey | How far along the journey is: empty as you set off, full on arrival |
   | Battery | Laptop battery as five lights, where the browser reports it |
   | Alerts (bell) | What needs you now: a question, a plan, an approval, an agent that stopped, a failing build, your turn, a PR of yours with failing CI, a conflict or requested changes, and changed files. The bells light red, orange or blue; the Alerts tab lists them, and the alert that stopped the car rides on the stop card. One click goes there |
-  | Radio | Internet radio and your agents on CB |
+  | Radio | Internet radio and your agents on CB, with a talk light that flashes as each one speaks |
   | PRs | The repository's open pull requests, with a lit branch on the ones on your branch (after you connect GitHub) |
   | Console | Running commands, and recent activity and your Git timeline |
   | Glovebox | Project docs |
@@ -100,6 +101,14 @@ Not in the standard yet:
   - Sound: a procedural soundscape (engine, road, wind, rain, ambience, generative Focus Mix) with independent volumes.
 - **A car radio.** The dashboard's Radio tab (`R`) has two bands. **FM** plays internet radio: curated [SomaFM](https://somafm.com/support/) presets, stations near where you're driving, and a search of the [Radio Browser](https://www.radio-browser.info/) directory. It has power, volume, six presets (hold one to save), bass, treble, fader, balance, surround and stereo mix, and equalizer lights that move with the music. **CB** lists your agents.
 - **Private by design.** VibeTour reads metadata only (event types, file names, counts, exit codes), never source code. Nothing leaves your machine, except the internet radio you choose to play and, if you connect GitHub for the PRs tab, a request for the repository's open pull requests (numbers, titles, branches, CI, latest deployment status, review and merge state; no code). Radio searches and streams go out from VS Code or the CLI, never from the tour page; turn the radio off with `vibetour.radio.enabled` or `--no-radio`. Streaming Mode removes file names, paths, branches, PR titles, commands and messages at the source.
+
+## Worlds: packs that are not tours
+
+A **world** is anything that fills the stage above the dashboard and reacts to the session. A tour is one kind of world. The others are packs that bring their own page: the **Widget Factory** (a line that runs while agents work, sparks for tool calls, a reject chute while problems are open, a truck that fills with the journey) and the **Harvest Garden** (beds that fill with plants as the journey goes on, gardeners for agents, rain while tests run, pests while problems are open, the harvest on arrival). Both are built-in and free. The **Map Drive** puts the car on the real road of any destination on a 3D map, with free tiles and no footage at all.
+
+A world page runs in a sandboxed frame inside the display and hears a redacted snapshot of the session: no file names, no diagnostics text, no agent words, no keys. That is what makes a world safe to install from a stranger, and easy to write: a folder, a manifest and a page. [Build your own world](docs/worlds/build-your-own.md) is the guide; `npm run demo -- --world ./my-pack` runs yours on a simulated coding session; `~/.vibetour/packs/<id>/` is where an installed pack goes.
+
+Over a world the dash folds away to its bell and alert badges. A badge click takes you to the agent that needs you: Claude Code's own panel when its extension is installed, else its terminal.
 
 ## Try it
 
@@ -245,7 +254,7 @@ See [docs/architecture.md](docs/architecture.md) for how the pieces fit together
 - aircraft and other travel modes
 - real landmark routes from map data
 - footage-based packs, the BYOK Journey Generator and Journey Studio
-- marketplace and payments (tickets are free and "Included" today)
+- marketplace and payments (every ticket is free today)
 - gifting, team expeditions and the journey calendar
 - live weather
 - configurable dashboard widgets

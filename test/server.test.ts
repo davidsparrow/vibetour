@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, statSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { request, type IncomingMessage } from 'node:http';
 import { createServer as createTcpServer, type AddressInfo, type Server as TcpServer, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -67,6 +67,7 @@ const SECRET = 'sk-live-SUPER-SECRET-123';
 describe('CompanionServer', () => {
   let home: string;
   let staticDir: string;
+  let userPackDir: string;
   let server: CompanionServer;
   let port: number;
   const token = generateToken();
@@ -82,11 +83,18 @@ describe('CompanionServer', () => {
     writeFileSync(join(staticDir, 'app.js'), 'console.log("app")');
     writeFileSync(join(staticDir, 'app.css'), 'body{}');
     writeFileSync(join(staticDir, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    mkdirSync(join(staticDir, 'packs', 'widget-factory', 'world'), { recursive: true });
+    writeFileSync(join(staticDir, 'packs', 'widget-factory', 'world', 'index.html'), '<!doctype html><script src="factory.js"></script>');
+    userPackDir = mkdtempSync(join(tmpdir(), 'vibetour-pack-'));
+    mkdirSync(join(userPackDir, 'world'));
+    writeFileSync(join(userPackDir, 'world', 'index.html'), '<!doctype html><title>garden</title>');
+    writeFileSync(join(userPackDir, 'manifest.json'), '{}');
     session.startJourney('california-coast', 'day-trip');
     server = new CompanionServer({
       port: 0,
       token,
       staticDir,
+      packDirs: () => new Map([['my-garden', userPackDir]]),
       hostInfo: () => ({ kind: 'cli', version: 'test', capabilities: { openFiles: false, openDocs: false, saveFiles: false, focusIde: false, radio: false } }),
       catalog: () => session.catalog(),
       snapshot: () => session.latestSnapshot,
@@ -105,6 +113,22 @@ describe('CompanionServer', () => {
     await server.stop();
     rmSync(home, { recursive: true, force: true });
     rmSync(staticDir, { recursive: true, force: true });
+    rmSync(userPackDir, { recursive: true, force: true });
+  });
+
+  it('serves world pack pages: built-in packs beside the app, user packs from their own folder, nothing above either', async () => {
+    const get = (path: string) => call(port, { path });
+    const builtin = await get('/packs/widget-factory/world/index.html');
+    expect(builtin.status).toBe(200);
+    expect(String(builtin.headers['content-type'])).toMatch(/text\/html/);
+    expect(builtin.body).toContain('factory.js');
+    const user = await get('/packs/my-garden/world/index.html');
+    expect(user.status).toBe(200);
+    expect(user.body).toContain('garden');
+    expect((await get('/packs/my-garden/manifest.json')).status).toBe(200);
+    expect((await get('/packs/my-garden/../app.js')).status).toBe(404);
+    expect((await get('/packs/my-garden/world/..%2F..%2Fapp.js')).status).toBe(404);
+    expect((await get('/packs/nobody/world/index.html')).status).toBe(404);
   });
 
   beforeEach(() => {
@@ -148,7 +172,9 @@ describe('CompanionServer', () => {
     const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
     expect(nonce).toBeTruthy();
     expect(csp).toContain("frame-ancestors 'none'");
-    expect(r.body).toContain(`<script nonce="${nonce}">window.__VIBETOUR_BOOT__ = {"host":"companion","token":"${token}"};</script>`);
+    expect(r.body).toContain(`<script nonce="${nonce}">window.__VIBETOUR_BOOT__ = {"host":"companion","token":"${token}"};`);
+    // The page also says where MapLibre's worker lives, beside it on the companion.
+    expect(r.body).toContain(`window.__VIBETOUR_ASSETS__ = {"maplibre-worker.js":"maplibre-worker.js"};</script>`);
     expect(r.body).toContain(`<script nonce="${nonce}" src="app.js"></script>`);
     expect(r.body).toContain('<link rel="stylesheet" href="app.css">');
     expect(r.body).toContain('<div id="app"></div>');

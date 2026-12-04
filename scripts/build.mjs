@@ -5,7 +5,7 @@
 //   node scripts/build.mjs --dev      unminified with sourcemaps
 //   node scripts/build.mjs --watch    rebuild on change
 import * as esbuild from 'esbuild';
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,6 +36,25 @@ const builds = [
     banner: { js: '#!/usr/bin/env node' },
   },
   {
+    // MapLibre's tile worker as one classic script: the Map Drive fetches it and starts it
+    // from a blob URL, which works in the VS Code webview as well as in a plain page.
+    entryPoints: { 'maplibre-worker': join(root, 'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs') },
+    outdir: join(root, 'dist/webview'),
+    platform: 'browser',
+    format: 'iife',
+    target: ['chrome110', 'firefox115', 'safari16'],
+  },
+  {
+    // The world-side helper: the global `VibeTourWorld` a world page includes (sdk/world), vendored
+    // into every built-in world pack by copyStatic.
+    entryPoints: { 'vibetour-world': join(root, 'sdk/world/src/vibetour-world.ts') },
+    outdir: join(root, 'sdk/world/dist'),
+    platform: 'browser',
+    format: 'iife',
+    globalName: 'VibeTourWorld',
+    target: ['chrome110', 'firefox115', 'safari16'],
+  },
+  {
     entryPoints: { app: join(root, 'src/webview/main.ts') },
     outdir: join(root, 'dist/webview'),
     platform: 'browser',
@@ -50,6 +69,14 @@ async function copyStatic() {
   await copyFile(join(root, 'src/webview/index.html'), join(root, 'dist/webview/index.html'));
   await copyFile(join(root, 'src/webview/favicon.svg'), join(root, 'dist/webview/favicon.svg'));
   await writeFile(join(root, 'dist/webview/version.json'), JSON.stringify({ version: pkg.version }));
+  // World packs: each pack's `world/` folder is served beside the app, with the helper dropped in.
+  for (const id of await readdir(join(root, 'packs'))) {
+    const world = join(root, 'packs', id, 'world');
+    if (!(await stat(world).catch(() => undefined))?.isDirectory()) continue;
+    const out = join(root, 'dist/webview/packs', id, 'world');
+    await cp(world, out, { recursive: true });
+    await copyFile(join(root, 'sdk/world/dist/vibetour-world.js'), join(out, 'vibetour-world.js'));
+  }
 }
 
 const common = { bundle: true, minify: !dev, sourcemap: dev, define, logLevel: 'info', legalComments: 'none' };

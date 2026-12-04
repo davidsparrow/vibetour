@@ -6,9 +6,11 @@
  *
  * Claude Code runs this as a hook command with the hook JSON on stdin; Codex's
  * `notify` passes the JSON as the last argument (use `--provider codex`). Only
- * metadata — event, session, tool and sub-agent names, and the kind of API
- * error that ended a turn — is forwarded to the local VibeTour Companion
- * server. Prompts, tool inputs and outputs never leave this process.
+ * metadata — event, session, tool, sub-agent ids and types, what started a
+ * compaction, and the kind of API error that ended a turn — is forwarded to
+ * the local VibeTour Companion server. Prompts, tool inputs and outputs, reply
+ * text (MessageDisplay's `delta`, a sub-agent's `last_assistant_message`) and
+ * compaction summaries never leave this process.
  *
  * It always exits 0 and never prints anything: hook output can be injected
  * into the agent's context, and a failing hook must not disturb the agent.
@@ -51,6 +53,7 @@ const STATUSLINE = process.argv[2] === '--statusline';
 const TRANSCRIPT_TAIL = 1024 * 1024;
 const CONTEXT_EVENTS = new Set(['SessionStart', 'PostToolUse', 'Stop']);
 const FIELDS = ['hook_event_name', 'session_id', 'tool_name', 'tool_use_id', 'notification_type', 'agent_id', 'type', 'provider'];
+const TRIGGERS = new Set(['manual', 'auto']);
 
 function quit() {
   process.exit(0);
@@ -111,11 +114,14 @@ function sanitize(raw, provider) {
     if (typeof raw[key] === 'string') out[key] = raw[key].slice(0, 120);
   }
   const input = raw.tool_input && typeof raw.tool_input === 'object' ? raw.tool_input : {};
-  const subagent = typeof raw.subagent_type === 'string' ? raw.subagent_type : input.subagent_type;
+  // The sub-agent's type: a Task call's input, or SubagentStart/Stop's `agent_type`.
+  const subagent = typeof raw.subagent_type === 'string' ? raw.subagent_type : typeof raw.agent_type === 'string' ? raw.agent_type : input.subagent_type;
   if (typeof subagent === 'string') out.subagent_type = subagent.slice(0, 60);
   if (typeof provider === 'string' && provider) out.provider = provider.slice(0, 30);
   // StopFailure: the error's kind (rate_limit, overloaded…), never its details or message.
   if (typeof raw.error === 'string' && /^[a-z][a-z_]{0,39}$/.test(raw.error)) out.error = raw.error;
+  // PreCompact/PostCompact: what started it, never the summary or the instructions.
+  if (TRIGGERS.has(raw.trigger)) out.trigger = raw.trigger;
   return out;
 }
 

@@ -142,10 +142,12 @@ export class Picker {
       e?.codingMs ? `${formatDuration(e.codingMs)} coded here` : null,
       e?.lastVisitedAt ? `Last visited ${timeAgo(e.lastVisitedAt, Date.now())}` : null,
     ].filter(Boolean) as string[];
+    const current = this.ctx.catalog?.activeJourney;
+    const isCurrent = !!current && current.packId === pack.id && current.phase !== 'arrived' && current.phase !== 'staying';
     const card = h(
       'article',
-      { class: `card${e?.trips ? ' stub' : ''}`, tabindex: '0', 'aria-label': `${pack.title}, ${pack.subtitle}` },
-      h('div', { class: 'card-art' }, coverArt(pack, v.timeOfDay, v.skyTint ?? pack.palette.skyTint), e?.trips ? h('span', { class: 'stub-mark' }, 'TRAVELED') : null),
+      { class: `card${e?.trips ? ' stub' : ''}${isCurrent ? ' current' : ''}`, tabindex: '0', 'aria-label': `${pack.title}, ${pack.subtitle}${isCurrent ? ', your current tour' : ''}`, 'aria-current': isCurrent ? 'true' : undefined },
+      h('div', { class: 'card-art' }, coverArt(pack, v.timeOfDay, v.skyTint ?? pack.palette.skyTint), isCurrent ? h('span', { class: 'stub-mark current-mark' }, current!.phase === 'parked' ? 'PARKED HERE' : 'ON THIS TOUR') : e?.trips ? h('span', { class: 'stub-mark' }, 'TRAVELED') : null),
       h(
         'div',
         { class: 'card-body' },
@@ -157,7 +159,9 @@ export class Picker {
         h(
           'div',
           { class: 'card-actions' },
-          h('button', { class: 'btn btn-primary', onclick: (ev: Event) => (ev.stopPropagation(), this.showTicket(pack)) }, `Get ticket — ${pack.ticket.priceLabel}`),
+          isCurrent
+            ? confirmButton({ class: 'btn', onclick: (ev: Event) => ev.stopPropagation() }, 'End tour here', 'Lose progress? Click again', () => this.ctx.send({ type: 'endJourney' }))
+            : h('button', { class: 'btn btn-primary', onclick: (ev: Event) => (ev.stopPropagation(), this.showTicket(pack)) }, 'Get Ticket'),
           h(
             'button',
             {

@@ -5,7 +5,7 @@ import { APPROACH_CAP, JourneyEngine } from '../src/core/journey';
 import { MotionController } from '../src/core/motion';
 import { placesStops, stopAt } from '../src/core/packs';
 import { KEYS } from '../src/core/session';
-import { WorkspaceTracker } from '../src/core/workspace';
+import { COMPACTING_MAX_MS, WorkspaceTracker } from '../src/core/workspace';
 import { BUILTIN_PACKS } from '../src/packs';
 import { makeSession } from './helpers';
 
@@ -62,6 +62,52 @@ describe('ActivityEngine', () => {
     // The calls at 1 s and 3 s have left the minute; the command at 4 s hasn't yet.
     expect(r.toolCalls).toBe(1);
     expect(engine.evaluate(65_000).toolCalls).toBe(0);
+  });
+
+  it('nudges agent activity on a pulse and stamps when the agent last spoke, with no status change or history', () => {
+    const { ws, engine, feed } = setup();
+    feed({ type: 'agent', agentId: 'c', name: 'Claude', status: 'done', detail: 'Finished', at: 1_000 });
+    const quiet = engine.evaluate(40_000);
+    expect(quiet.agentsWorking).toBe(0);
+    feed({ type: 'agent.pulse', agentId: 'c', at: 40_000 });
+    const r = engine.evaluate(40_000);
+    expect(r.agentActivity).toBeGreaterThan(quiet.agentActivity);
+    expect(r.agentsWorking).toBe(0);
+    expect(r.toolCalls).toBe(0);
+    expect(ws.agents.get('c')).toMatchObject({ status: 'done', lastOutputAt: 40_000, lastActivityAt: 1_000 });
+    expect(ws.history.filter((h) => h.kind === 'agent')).toHaveLength(1);
+    // While working, a word keeps the agent fresh; a pulse for an unknown agent adds none.
+    feed({ type: 'agent', agentId: 'c', name: 'Claude', status: 'working', at: 50_000 });
+    feed({ type: 'agent.pulse', agentId: 'c', at: 60_000 });
+    expect(ws.agents.get('c')).toMatchObject({ lastOutputAt: 60_000, lastActivityAt: 60_000 });
+    feed({ type: 'agent.pulse', agentId: 'ghost', at: 60_000 });
+    expect(ws.agents.has('ghost')).toBe(false);
+  });
+
+  it('keeps an agent compacting until it says so, a new reading arrives, or two minutes pass', () => {
+    const { ws, feed } = setup();
+    feed({ type: 'agent', agentId: 'c', name: 'Claude', status: 'working', context: 0.9, at: 1_000 });
+    feed({ type: 'agent', agentId: 'c', name: 'Claude', status: 'tool', detail: 'Compacting context', compacting: true, at: 2_000 });
+    expect(ws.agents.get('c')).toMatchObject({ compactingSince: 2_000, context: 0.9 });
+    // Said twice, it started once; an event that says nothing about it leaves it be.
+    feed({ type: 'agent', agentId: 'c', name: 'Claude', status: 'tool', detail: 'Compacting context', compacting: true, at: 3_000 });
+    feed({ type: 'agent.pulse', agentId: 'c', at: 3_500 });
+    expect(ws.agents.get('c')?.compactingSince).toBe(2_000);
+    ws.expireAgents(2_000 + COMPACTING_MAX_MS - 1, 10 * MIN);
+    expect(ws.agents.get('c')?.compactingSince).toBe(2_000);
+    ws.expireAgents(2_000 + COMPACTING_MAX_MS, 10 * MIN);
+    expect(ws.agents.get('c')?.compactingSince).toBeUndefined();
+    expect(ws.agents.get('c')?.status).toBe('tool');
+
+    feed({ type: 'agent', agentId: 'c', name: 'Claude', status: 'tool', compacting: true, at: 10_000 });
+    feed({ type: 'agent', agentId: 'c', name: 'Claude', status: 'working', compacting: false, at: 11_000 });
+    expect(ws.agents.get('c')?.compactingSince).toBeUndefined();
+    feed({ type: 'agent', agentId: 'c', name: 'Claude', status: 'tool', compacting: true, at: 12_000 });
+    feed({ type: 'agent.context', agentId: 'c', context: 0.3, at: 13_000 });
+    expect(ws.agents.get('c')).toMatchObject({ context: 0.3, compactingSince: undefined });
+    feed({ type: 'agent', agentId: 'c', name: 'Claude', status: 'tool', compacting: true, at: 14_000 });
+    feed({ type: 'agent', agentId: 'c', name: 'Claude', status: 'working', context: 0.31, at: 15_000 });
+    expect(ws.agents.get('c')?.compactingSince).toBeUndefined();
   });
 
   it('lights check engine for the branch\'s failing CI or failed deployment on GitHub', () => {

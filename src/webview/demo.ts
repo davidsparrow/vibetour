@@ -1,5 +1,6 @@
 import { fileRef, type DevEventBody, type PullRequestRef } from '../core/events';
 import type { ClientCommand, HostMessage } from '../core/protocol';
+import type { JourneyPack } from '../core/packs';
 import { MemoryStore, VibeTourSession, type KeyValueStore } from '../core/session';
 import { VERSION } from '../host/version';
 import { BUILTIN_PACKS } from '../packs';
@@ -94,11 +95,13 @@ export class DemoHost {
     autopilot = true,
     persist = true,
     yourTurnStopMs: number | null = null,
+    /** A creator's pack, served by the demo server at /dev-world/ (`npm run demo -- --world <dir>`). */
+    private readonly devPack?: JourneyPack,
   ) {
     this.autopilot = autopilot;
     const store = (scope: string) => (persist ? new LocalStore(`vibetour.demo.${scope}.`) : new MemoryStore());
     this.session = new VibeTourSession({
-      packs: BUILTIN_PACKS,
+      packs: devPack ? [devPack, ...BUILTIN_PACKS.filter((p) => p.id !== devPack.id)] : BUILTIN_PACKS,
       globalStore: store('global'),
       projectStore: store('project'),
       project: 'atlas',
@@ -139,6 +142,7 @@ export class DemoHost {
           projectName: 'atlas',
           capabilities: { openFiles: false, openDocs: false, saveFiles: false, focusIde: false, focusAgent: true, openScm: true, openLinks: true, connectGitHub: true, radio: false },
           radioNote: RADIO_NOTE,
+          packBase: { ...Object.fromEntries(BUILTIN_PACKS.filter((p) => p.world).map((p) => [p.id, `/packs/${p.id}/`])), ...(this.devPack ? { [this.devPack.id]: '/dev-world/' } : {}) },
         },
         catalog: this.session.catalog(),
       });

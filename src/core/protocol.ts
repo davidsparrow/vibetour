@@ -52,10 +52,14 @@ export interface AgentSnapshot {
   /** While waiting for approval: the tool. Hidden in streaming mode. */
   tool?: string;
   since: number;
+  /** When the agent last said something; the CB band's talk light flashes on each change. */
+  lastOutputAt?: number;
   parentId?: string;
   context?: number;
   /** The session's prompt cache, when the agent reports it. */
   cache?: CacheSnapshot;
+  /** True while the agent compacts its context window: the Context gauge sweeps. */
+  compacting?: boolean;
 }
 
 export interface PullRequestSnapshot {
@@ -207,6 +211,8 @@ export interface HostInfo {
   radioStreamBase?: string;
   /** Why there is no radio on this display, in a sentence. */
   radioNote?: string;
+  /** Where this display loads each world pack's files from, by pack id: `<base>world/index.html`. */
+  packBase?: Record<string, string>;
 }
 
 export interface AudioPrefs {
@@ -249,6 +255,22 @@ export interface ClientPrefs {
   audio: AudioPrefs;
   /** The car radio's band, station, tone controls and presets. */
   deck: DeckPrefs;
+  /** What fills the stage: the procedural drive, a map of the real road, or street-level photos. */
+  world: WorldId;
+  /** The Map Drive's imagery. */
+  mapImagery: MapImagery;
+  /** Bring-your-own keys for worlds that need one; kept on this display only. */
+  worldKeys: WorldKeys;
+}
+
+/** `html` is a world a pack brings along (its `world` page in a sandboxed frame); the rest are compiled in. */
+export type WorldId = 'procedural' | 'map' | 'street' | 'html';
+export type MapImagery = 'streets' | 'satellite';
+export interface WorldKeys {
+  /** A Mapillary client token (dashboard › developers), for the street photo drive. */
+  mapillary?: string;
+  /** A MapTiler key, for satellite imagery on the Map Drive. Without it the Map Drive uses free tiles. */
+  maptiler?: string;
 }
 
 export const DEFAULT_PREFS: ClientPrefs = {
@@ -266,6 +288,9 @@ export const DEFAULT_PREFS: ClientPrefs = {
   cacheHitWarn: 50,
   cacheTimerWarn: 15,
   batteryGauge: true,
+  world: 'procedural',
+  mapImagery: 'streets',
+  worldKeys: {},
   changesGauge: true,
   hudAlerts: Object.fromEntries(ALERT_KINDS.map((k) => [k, true])) as Record<AlertKind, boolean>,
   alertOnChanges: true,
@@ -285,6 +310,7 @@ export function mergePrefs(saved: Partial<ClientPrefs> | undefined): ClientPrefs
     audio: { ...DEFAULT_PREFS.audio, ...(saved?.audio ?? {}) },
     hudAlerts: { ...DEFAULT_PREFS.hudAlerts, ...(saved?.hudAlerts ?? {}) },
     deck: normalizeDeck({ ...DEFAULT_PREFS.deck, ...(saved?.deck ?? {}) }),
+    worldKeys: { ...(saved?.worldKeys ?? {}) },
   };
 }
 

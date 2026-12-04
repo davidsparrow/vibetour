@@ -87,6 +87,27 @@ Prop kinds:
 | Street furniture | `neon` (attached to buildings), `streetlight`, `pole`, `snowpole`, `lantern` |
 | Rural | `stonewall`, `sheep` |
 
+## Real road geometry (`geo`)
+
+Worlds that drive the real road (the Map Drive and the street photo drive, see [Reactive Worlds](worlds/README.md)) need the road itself:
+
+```jsonc
+"route": { "waypoints": [{ "name": "Monterey", "at": 0, "x": 0.36, "y": 0.06, "lon": -121.8947, "lat": 36.6002 }] },
+"geo": { "route": [[-121.89473, 36.60002], …], "distanceM": 62252, "source": "OSRM public router over OpenStreetMap data (ODbL)", "fetchedAt": "2026-11-28" }
+```
+
+Give at least two waypoints `lon` and `lat`, then run `node scripts/route-geo.mjs <pack-id>`: it fetches the road through them once from the public OSRM router and writes `geo.route`, simplified to about six metres. Progress 0..1 is distance along that line, so the `at` of stops and waypoints should roughly match where they are on the road. Packs without `geo` run the procedural drive only.
+
+## A pack that is a world, not a tour (`world`)
+
+A pack can bring its own stage instead of a road: `"type": "world"` and a `world` block make the Widget Factory run its own page whatever stage the display chose (see [Reactive Worlds](worlds/README.md)). The page lives in the pack folder and runs in a sandboxed frame inside the display, hearing a redacted snapshot of the session over `postMessage`:
+
+```json
+"world": { "html": "world/index.html", "protocol": 1, "origins": [] }
+```
+
+`html` is the page, relative to the pack folder; `protocol` is the world protocol version it speaks (1); `origins` lists any `https://` origins it fetches from while it runs, which the display adds to its content security policy and tells the user about (leave it out when the world needs nothing from the network). Its scene graph is the line's stations and its scenic stops are places on the floor, so the engine's progress, stops and arrival work unchanged. Variants are the world's themes: the same line makes nuts and bolts or skateboards. [Build your own world](worlds/build-your-own.md) is the guide; `~/.vibetour/packs/<id>/` is where an installed pack goes.
+
 ## Honesty and licensing (PRD §53, §79)
 
 - Every pack declares its type, authenticity and provenance.

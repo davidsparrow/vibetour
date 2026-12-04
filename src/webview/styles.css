@@ -112,6 +112,172 @@ body {
   filter: brightness(0.82);
 }
 
+/* The card of the tour you are on: lit edge, a mark on the art, and the button ends the tour instead. */
+.card.current {
+  box-shadow: 0 0 0 2px var(--accent, #ff8a4c), 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+.card.current .current-mark {
+  background: var(--accent, #ff8a4c);
+  color: #1a1206;
+}
+
+/* ----------------------------------------------------------------- worlds */
+
+.world {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.world-html .world-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #000;
+}
+.world-tint,
+.world-weather {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.world-tint {
+  transition: background 2s ease;
+}
+.world[data-weather='rain'] .world-weather {
+  background: linear-gradient(180deg, rgba(40, 50, 70, 0.35), rgba(20, 25, 40, 0.15));
+}
+.world[data-weather='fog'] .world-weather {
+  background: rgba(220, 226, 235, 0.35);
+}
+.world[data-weather='cloudy'] .world-weather {
+  background: rgba(120, 130, 150, 0.14);
+}
+.world[data-weather='snow'] .world-weather {
+  background: rgba(230, 236, 245, 0.2);
+}
+.world-note {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  max-width: 28rem;
+  padding: 0.7rem 1rem;
+  border-radius: 0.8rem;
+  background: rgba(10, 12, 20, 0.72);
+  color: #e8e6df;
+  font-size: 0.95rem;
+  text-align: center;
+  display: none;
+}
+.world.has-note .world-note {
+  display: block;
+}
+/* Credits sit in the top-left corner, under the A-pillar's shade, where no dashboard or stop card ever covers them. */
+.world-credit {
+  position: absolute;
+  left: 0.6rem;
+  top: 0.5rem;
+  font-size: 0.66rem;
+  color: rgba(255, 255, 255, 0.55);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-decoration: none;
+  z-index: 1;
+}
+.world-credit:hover {
+  color: #fff;
+}
+
+/* Map drive */
+.world-map .map-canvas {
+  position: absolute;
+  inset: 0;
+  transition: filter 2s ease;
+}
+.world-map .maplibregl-map {
+  width: 100%;
+  height: 100%;
+  font: inherit;
+}
+.world-map .maplibregl-canvas {
+  outline: none;
+}
+.world-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+  background: rgba(10, 12, 20, 0.55);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.66rem;
+  border-radius: 0.4rem;
+}
+.world-map .maplibregl-ctrl-attrib a {
+  color: rgba(255, 255, 255, 0.75);
+}
+.world-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  margin: 0 0.5rem 0.4rem 0;
+}
+.map-car {
+  --accent: #ff8a4c;
+  width: 18px;
+  height: 30px;
+  border-radius: 9px 9px 6px 6px;
+  background: linear-gradient(180deg, #f6f3ea, #cfcac0);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 16px var(--accent);
+  position: relative;
+}
+.map-car::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 5px;
+  height: 8px;
+  border-radius: 3px;
+  background: #1a1d26;
+}
+.world-map.car-moving .map-car {
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 22px var(--accent), 0 8px 18px rgba(255, 200, 120, 0.25);
+}
+
+/* Street photo drive */
+.world-street {
+  background: #0b0d14;
+}
+.street-frame {
+  position: absolute;
+  inset: 0;
+  background-position: center 58%;
+  background-size: cover;
+  opacity: 0;
+  transform-origin: 50% 60%;
+  will-change: opacity, transform;
+}
+.street-frame.show {
+  opacity: 1;
+}
+.world-street[data-tod='night'] .street-frame {
+  filter: brightness(0.6) saturate(0.7);
+}
+.world-street[data-tod='sunset'] .street-frame,
+.world-street[data-tod='golden'] .street-frame {
+  filter: sepia(0.18) saturate(1.1);
+}
+.world-street[data-tod='dusk'] .street-frame {
+  filter: brightness(0.78) saturate(0.85);
+}
+.reduced-motion .street-frame {
+  transition: opacity 0.4s ease !important;
+}
+.set-key input {
+  width: 14rem;
+  max-width: 45%;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.25);
+}
+
 /* ------------------------------------------------------------------ frame */
 
 .cockpit {
@@ -762,6 +928,26 @@ button.alert:focus-visible {
   stroke: #ff4a3d;
   filter: drop-shadow(0 0 5px rgba(255, 74, 61, 0.85));
 }
+/* The refuel sweep (Context while Claude compacts): the needle swings from its reading towards full and back, the arc breathes. */
+.gauge-sweep .gauge-needle {
+  animation: gauge-sweep 2.8s ease-in-out infinite alternate;
+}
+.gauge-sweep .gauge-value {
+  animation: gauge-breathe 2.8s ease-in-out infinite alternate;
+}
+@keyframes gauge-sweep {
+  from {
+    transform: rotate(var(--needle, 135deg));
+  }
+  to {
+    transform: rotate(405deg);
+  }
+}
+@keyframes gauge-breathe {
+  to {
+    opacity: 0.45;
+  }
+}
 /* A digital dial: dark until there is something to count, then a lit ring and a big white number. */
 .gauge-digital .gauge-readout {
   font-size: 22px;
@@ -1300,6 +1486,28 @@ button.pr-row:hover {
 }
 .station.status-waiting .station-status {
   color: var(--amber);
+}
+/* The talk light: a dark dot before the role, lit for a moment each time the agent says something. */
+.station-talk {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+.station.talking .station-talk {
+  animation: station-talk 1.1s ease-out;
+}
+@keyframes station-talk {
+  0%,
+  40% {
+    background: var(--cyan);
+    box-shadow: 0 0 6px var(--cyan);
+  }
+  100% {
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+  }
 }
 /* radio: a head unit with equalizer lights (FM music, CB agents) */
 .deck {
@@ -2807,4 +3015,78 @@ button.problem:hover {
   .pane-nav .route-map {
     display: none;
   }
+}
+
+/* ---- Collapsible HUD over a pack world: the dash folds away; the bell, the alert badges and the stop card stay. */
+.hud-toggle {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 6;
+  width: 38px;
+  height: 22px;
+  margin-left: -19px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 11px;
+  color: rgba(232, 240, 250, 0.6);
+  background: rgba(10, 14, 22, 0.55);
+  font: 16px/1 system-ui, sans-serif;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.3s;
+  pointer-events: auto;
+}
+.cockpit:hover .hud-toggle,
+.hud-toggle:focus-visible,
+.hud-collapsed .hud-toggle {
+  opacity: 1;
+}
+.hud-collapsed .hud-toggle span {
+  display: inline-block;
+  transform: rotate(180deg);
+}
+.mode-work .hud-toggle,
+.mode-tour .hud-toggle {
+  display: none;
+}
+.hud-collapsed .dash {
+  transform: translateY(105%);
+  opacity: 0;
+  pointer-events: none;
+}
+.hud-collapsed .frame,
+.hud-collapsed .mirror-wrap .mirror {
+  display: none;
+}
+.hud-badges {
+  display: none;
+  position: absolute;
+  top: 10px;
+  right: 46px;
+  gap: 6px;
+  align-items: center;
+  pointer-events: auto;
+}
+/* Badges show only when the dash is away: collapsed over a world, or tour mode while the car drives. */
+.hud-collapsed .hud-badges,
+.mode-tour .cockpit:not(.car-stopped) .hud-badges {
+  display: flex;
+}
+.hud-badges:empty {
+  display: none;
+}
+.alert.alert-compact {
+  padding: 0;
+  width: 26px;
+  height: 26px;
+  justify-content: center;
+  border-radius: 50%;
+}
+.alert.alert-compact > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }

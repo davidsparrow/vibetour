@@ -1,0 +1,227 @@
+{
+  "id": "widget-factory",
+  "version": "0.1.0",
+  "title": "Widget Factory",
+  "subtitle": "Receiving dock → Shipping dock",
+  "region": "Line 1",
+  "country": "A factory floor",
+  "countryCode": "WORLD",
+  "continent": "Anywhere",
+  "type": "world",
+  "authenticity": "dream",
+  "travelMode": "drive",
+  "drivingSide": "right",
+  "description": "Not a tour: a factory that works while you work. Raw stock comes in at one end, finished widgets ship out of the other, and every station keeps time with your session. Change the theme to make something else.",
+  "tags": [
+    "factory",
+    "machine",
+    "satisfying"
+  ],
+  "moods": [
+    "quiet",
+    "fantasy"
+  ],
+  "cruiseSpeed": 12,
+  "route": {
+    "name": "Assembly line 1",
+    "from": "Receiving",
+    "to": "Shipping",
+    "distanceLabel": "One shift, one truckload",
+    "waypoints": [
+      {
+        "name": "Receiving",
+        "at": 0,
+        "x": 0.08,
+        "y": 0.5
+      },
+      {
+        "name": "Press",
+        "at": 0.25,
+        "x": 0.3,
+        "y": 0.5
+      },
+      {
+        "name": "Assembly",
+        "at": 0.5,
+        "x": 0.5,
+        "y": 0.5
+      },
+      {
+        "name": "Inspection",
+        "at": 0.75,
+        "x": 0.7,
+        "y": 0.5
+      },
+      {
+        "name": "Shipping",
+        "at": 1,
+        "x": 0.92,
+        "y": 0.5
+      }
+    ]
+  },
+  "ticket": {
+    "priceLabel": "Free",
+    "original": true,
+    "badges": [
+      "VibeTour Original",
+      "World, not a tour"
+    ],
+    "approxMinutes": 60
+  },
+  "variants": [
+    {
+      "id": "nuts-bolts",
+      "label": "Nuts & bolts",
+      "timeOfDay": "day",
+      "weather": "clear",
+      "default": true
+    },
+    {
+      "id": "skateboards",
+      "label": "Skateboards",
+      "timeOfDay": "golden",
+      "weather": "clear"
+    },
+    {
+      "id": "night-shift",
+      "label": "Night shift (nuts & bolts)",
+      "timeOfDay": "night",
+      "weather": "clear"
+    }
+  ],
+  "palette": {
+    "ground": "#b5653a",
+    "groundFar": "#c98a5a",
+    "rock": "#7a3e28",
+    "snow": "#e8d6c4",
+    "sand": "#d39a6a",
+    "road": "#3e3738",
+    "roadLine": "#7fe0ff",
+    "foliage": "#7a6a5a",
+    "foliageDark": "#4a3d35",
+    "water": "#4a3d35",
+    "building": "#3a4150",
+    "accents": [
+      "#ff8a4c",
+      "#7ed5a9"
+    ],
+    "skyTint": "#9fb4c9"
+  },
+  "environment": {
+    "left": {
+      "terrain": "flat",
+      "height": 0
+    },
+    "right": {
+      "terrain": "city",
+      "height": 40
+    },
+    "props": {
+      "building": 2
+    },
+    "curvature": 0.2,
+    "hilliness": 0,
+    "checkpoint": "straight",
+    "sunAzimuth": 60
+  },
+  "sceneGraph": {
+    "start": "receiving",
+    "nodes": {
+      "receiving": {
+        "kind": "departure",
+        "label": "Receiving dock",
+        "weight": 1,
+        "next": [
+          "press"
+        ]
+      },
+      "press": {
+        "kind": "cruise",
+        "label": "Stamping press",
+        "weight": 2,
+        "next": [
+          "assembly"
+        ]
+      },
+      "assembly": {
+        "kind": "landmark",
+        "label": "Assembly arms",
+        "weight": 2,
+        "next": [
+          "paint"
+        ]
+      },
+      "paint": {
+        "kind": "cruise",
+        "label": "Paint booth",
+        "weight": 2,
+        "next": [
+          "inspection"
+        ]
+      },
+      "inspection": {
+        "kind": "transition",
+        "label": "Inspection",
+        "weight": 1.5,
+        "next": [
+          "packing"
+        ]
+      },
+      "packing": {
+        "kind": "cruise",
+        "label": "Packing",
+        "weight": 1.5,
+        "next": [
+          "shipping"
+        ]
+      },
+      "shipping": {
+        "kind": "arrival",
+        "label": "Shipping dock",
+        "weight": 1,
+        "next": []
+      }
+    }
+  },
+  "scenicStops": [
+    {
+      "name": "the break room",
+      "kind": "cafe",
+      "at": 0.3
+    },
+    {
+      "name": "the loading dock",
+      "kind": "rest-area",
+      "at": 0.5
+    },
+    {
+      "name": "the quality bench",
+      "kind": "station",
+      "at": 0.75
+    }
+  ],
+  "arrival": {
+    "name": "Shipping",
+    "scene": "The truck pulls out with a full load"
+  },
+  "facts": [
+    "Every item on the belt is one unit of your session's progress.",
+    "The inspection scanner runs while your tests do.",
+    "Developers can ship new themes for a world: the same line making something else."
+  ],
+  "audio": {
+    "ambience": [
+      "hum"
+    ]
+  },
+  "provenance": {
+    "creator": "VibeTour Originals",
+    "generation": "procedural",
+    "license": "Included with VibeTour",
+    "sources": [
+      "An imaginary factory; a mock for the vibe-worlds direction"
+    ]
+  },
+  "world": { "html": "world/index.html", "protocol": 1 }
+}

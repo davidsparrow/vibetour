@@ -6,7 +6,19 @@
  * route, scene graph and provenance metadata a footage-based pack would.
  */
 
-export type PackType = 'scenic' | 'route' | 'landmark' | 'fantasy';
+export type PackType = 'scenic' | 'route' | 'landmark' | 'fantasy' | 'world';
+/**
+ * The stage a pack brings with it: a world that is not a road at all (a factory, a garden, an orbit),
+ * as an HTML page in the pack folder that the display runs in a sandboxed frame (see worldProtocol.ts).
+ */
+export interface PackWorld {
+  /** The page, relative to the pack folder, e.g. `world/index.html`. */
+  html: string;
+  /** The world protocol version the page speaks (`WORLD_PROTOCOL`). */
+  protocol: number;
+  /** Origins the page fetches from while it runs, if any; the display adds them to its content security policy and tells the user. */
+  origins?: string[];
+}
 export type Authenticity = 'dream' | 'scenic' | 'route' | 'documentary';
 export type TimeOfDay = 'dawn' | 'morning' | 'day' | 'golden' | 'sunset' | 'dusk' | 'night';
 export type Weather = 'clear' | 'cloudy' | 'rain' | 'fog' | 'snow';
@@ -127,6 +139,22 @@ export interface Waypoint {
   /** Map coordinates, normalised 0..1. */
   x: number;
   y: number;
+  /** Real position, for worlds that drive real roads (optional). */
+  lon?: number;
+  lat?: number;
+}
+
+/**
+ * Real-world geometry of the route, for worlds that drive real roads (the Map Drive, the street
+ * photo drive). Written by `scripts/route-geo.mjs`; packs without it stay procedural-only.
+ */
+export interface PackGeo {
+  /** The road as [longitude, latitude] points, departure first. Progress 0..1 is distance along it. */
+  route: Array<[number, number]>;
+  /** Road length in metres, as the router reported it. */
+  distanceM?: number;
+  source?: string;
+  fetchedAt?: string;
 }
 
 export interface ScenicStop {
@@ -179,6 +207,9 @@ export interface JourneyPack {
   };
   scenicStops: ScenicStop[];
   arrival: { name: string; scene: string };
+  geo?: PackGeo;
+  /** A pack that is its own world (not a tour) names it; road packs leave it out and use the display's stage. */
+  world?: PackWorld;
   facts: string[];
   audio: { ambience: Array<'ocean' | 'city' | 'birds' | 'wind' | 'rain' | 'stream' | 'hum'> };
   provenance: {
@@ -268,6 +299,20 @@ export function validatePack(raw: unknown): ValidationResult {
     }
   }
   checkEnv(p.environment, 'environment', errors);
+  if (p.geo !== undefined) {
+    const r = p.geo?.route;
+    const okPoint = (pt: unknown) => Array.isArray(pt) && pt.length === 2 && typeof pt[0] === 'number' && typeof pt[1] === 'number' && Math.abs(pt[0]) <= 180 && Math.abs(pt[1]) <= 90;
+    if (!Array.isArray(r) || r.length < 2 || !r.every(okPoint)) errors.push('geo.route needs at least two [lon, lat] points');
+  }
+  if (p.world !== undefined) {
+    const w = p.world as Partial<PackWorld>;
+    if (!w || typeof w !== 'object') errors.push('world must be an object { html, protocol, origins? }');
+    else {
+      if (typeof w.html !== 'string' || !/^[\w./-]+\.html$/.test(w.html) || w.html.startsWith('/') || w.html.split('/').includes('..')) errors.push('world.html must be a relative path to an .html file inside the pack');
+      if (typeof w.protocol !== 'number' || !Number.isInteger(w.protocol) || w.protocol < 1) errors.push('world.protocol must be a positive integer');
+      if (w.origins !== undefined && (!Array.isArray(w.origins) || w.origins.some((o) => typeof o !== 'string' || !/^https:\/\/[\w.*-]+$/.test(o)))) errors.push('world.origins must be https origins');
+    }
+  }
   if (!Array.isArray(p.scenicStops) || p.scenicStops.length === 0) errors.push('at least one scenic stop is required');
   else for (const st of p.scenicStops) if (st.at !== undefined && (typeof st.at !== 'number' || st.at < 0 || st.at > 1)) errors.push(`scenic stop "${st.name}" must sit at 0..1`);
   const graph = p.sceneGraph;

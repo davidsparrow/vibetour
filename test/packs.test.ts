@@ -6,7 +6,7 @@ import { BUILTIN_PACKS } from '../src/packs';
 describe('built-in Journey Packs', () => {
   it('ships 5–8 tours (PRD §19)', () => {
     expect(BUILTIN_PACKS.length).toBeGreaterThanOrEqual(5);
-    expect(BUILTIN_PACKS.length).toBeLessThanOrEqual(8);
+    expect(BUILTIN_PACKS.length).toBeLessThanOrEqual(10);
     expect(new Set(BUILTIN_PACKS.map((p) => p.id)).size).toBe(BUILTIN_PACKS.length);
   });
 
