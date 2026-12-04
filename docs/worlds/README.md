@@ -196,6 +196,17 @@ The first world that is not a tour, as a clip-art mock to be dressed up later wi
 
 The user's intent for these worlds: visually fascinating and satisfying, "watching things be processed in orderly fashion, everything just fits, over and over", Rube Goldberg-worthy; and once bought, a world can be updated with new themes for free by its developer (the widget factory changes from nuts and bolts to skateboards). Themes are variants in the pack, so that update is a manifest change.
 
+### HTML worlds: a pack brings its own page (3 to 4 December 2026)
+
+A world pack is a folder with a manifest and a page (`world/index.html`); the display runs the page in `<iframe sandbox="allow-scripts">` and drives it over postMessage with a redacted snapshot (`src/core/worldProtocol.ts`). The display fetches the page itself and sets it as `srcdoc`, inlining the page's own scripts (with the page nonce), styles and images, so the world runs under the display's content security policy and has no URL of its own; a frame by URL is blocked (`child-src blob:`, no `frame-src`). Verified inside VS Code 1.148 on 3 December (`scripts/worlds/vscode-frame-check.mjs`): the handshake runs both ways, an ImageBitmap crosses for capture, the no-nonce variant is blocked, and a 300 ms busy loop in the frame left the page at 60 fps, so the sandboxed frame cannot jank the HUD.
+
+- `src/webview/worlds/html/frameLink.ts` is the DOM-free protocol state machine (queue until ready, protocol check, stats, capture, hidden -> stop, the silence watch, the Work Mode budget); `FrameWorld.ts` owns the iframe, the loading and the asset fetches.
+- The world-side helper is `sdk/world` (`VibeTourWorld.connect`), built as a global and vendored into every built-in world pack by the build.
+- Pack files are served at `/packs/<id>/` by the companion server and the demo, and through `asWebviewUri` in the panel (`HostInfo.packBase`); user packs live in `~/.vibetour/packs/<id>/` (`src/host/userPacks.ts`).
+- The Widget Factory is the first HTML world (`packs/widget-factory/world/`); the TypeScript version is gone.
+- Creators: `npm run demo -- --world ./my-pack`, then `?world=dev&fresh`. The guide is [build-your-own.md](build-your-own.md).
+- Before any third-party page ran, `VsCodeTransport` learned to ignore messages from child frames and null origins; the snapshot and prefs a world sees are the redacted `WorldSnapshot` and `WorldPrefs`.
+
 ### Destination board
 
 The card of the tour you are on is lit and marked ("ON THIS TOUR" or "PARKED HERE") and its button is *End tour here* (two clicks) instead of *Get Ticket*. Every other card says *Get Ticket* with no price; every ticket is Free for now.

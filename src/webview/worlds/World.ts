@@ -22,8 +22,8 @@ export interface World {
   setMode(mode: DisplayMode): void;
   start(): void;
   stop(): void;
-  /** A frame for "Capture my workplace", or undefined when this world can't draw one. */
-  capture(): HTMLCanvasElement | undefined;
+  /** A frame for "Capture my workplace", or undefined when this world can't draw one. A frame world answers later. */
+  capture(): HTMLCanvasElement | undefined | Promise<HTMLCanvasElement | undefined>;
   dispose(): void;
 }
 
@@ -43,7 +43,7 @@ export const WORLDS: WorldInfo[] = [
   { id: 'procedural', label: 'Scenic drive', hint: 'The stylised 3D road: offline, every pack', needsGeo: false, network: false },
   { id: 'map', label: 'Map drive', hint: 'The real road on a 3D map; free tiles, satellite with a key', needsGeo: true, network: true },
   { id: 'street', label: 'Street photos', hint: 'Street-level photos along the real road (Mapillary token)', needsGeo: true, network: true },
-  { id: 'factory', label: 'Factory', hint: 'A line that works while you work; comes with the Widget Factory pack', needsGeo: false, network: false, packOnly: true },
+  { id: 'html', label: 'Pack world', hint: 'A world a pack brings with it, in its own sandboxed frame', needsGeo: false, network: false, packOnly: true },
 ];
 
 export function worldInfo(id: WorldId): WorldInfo {

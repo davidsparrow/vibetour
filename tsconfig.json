@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "test", "scripts", "e2e", "vitest.config.mts", "playwright.config.ts"]
+  "include": ["src", "sdk", "test", "scripts", "e2e", "vitest.config.mts", "playwright.config.ts"]
 }

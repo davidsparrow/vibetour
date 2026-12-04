@@ -223,5 +223,5 @@
       "An imaginary factory; a mock for the vibe-worlds direction"
     ]
   },
-  "world": "factory"
+  "world": { "html": "world/index.html", "protocol": 1 }
 }
