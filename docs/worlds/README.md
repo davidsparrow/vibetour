@@ -207,6 +207,21 @@ The card of the tour you are on is lit and marked ("ON THIS TOUR" or "PARKED HER
 - A destination globe: the user asked whether the tour selection could sit on the map of Earth as hotspots as well as cards. MapLibre's globe projection with one pin per pack would do it; not built yet.
 - The splash page and marketplace the user described on 1 December (a full-screen no-text splash with a 30-second animation, scroll-snap to a mock marketplace, then a searchable marketplace of smaller cards with preview, platform icons, name and price under the picture, and a short developer-written description) are a separate piece of work, not started on this branch.
 
+## Decisions, 3 December 2026
+
+Prompted by a second ChatGPT thread, ["Design WaitRacer Game"](research/chatgpt-waitracer-thread-2026-12.md), which proposed a playable offline driving game for loading screens, a "Waitware" marketplace, task-reactive worlds (factory, kitchen, lab, railway, mission control), a universal event bridge, a declarative world-pack format, Ambient/Reactive/Playable modes and "local-first" as the offline story. Most of it VibeTour already has: the event bridge is `src/core/hooks.ts` and the signal map; the worlds are this branch; the simulated session is `npm run demo`; the performance rule is in the renderer; local-first is the privacy promise. What it surfaced that was missing: a safe way for strangers to ship worlds, open-source launch hygiene, and a look at the neighbours (VibeSense, GameLoader.js, ftaip/waiting-game, Support Idle, FeelsFast). Offline needs no local model: nothing here calls a model at runtime, and Claude Code itself needs the internet.
+
+The user decided:
+
+1. **No playing inside VS Code.** A world is an immersive, task-reactive metaphor that builds towards something over a session or project. It shows motion and processing only, never specifics. Every signal lives in a collapsible HUD or Console with alert badges that stay visible when collapsed; the world slows or stops when the agent needs you; a badge click takes you back to the thread. Waitware (playable loading screens for websites) is a separate repo.
+2. **Third-party worlds are sandboxed HTML worlds.** A world is a pack folder (manifest, `world/index.html`, assets) loaded in `<iframe sandbox="allow-scripts">` and driven over postMessage with a redacted snapshot: what the `World` interface carries, minus file names, diagnostics text, PR titles and keys. Procedural, Map Drive and Street stay compiled in. The Widget Factory becomes the first HTML world and the reference implementation. A declarative "sprite scene" format may come later as one HTML world, not as the architecture.
+3. **The launch leads with the free worlds**: Map Drive and the Widget Factory. The footage tour is the premium showcase when its hi-res render exists. Launch bar: a Marketplace listing, a README with a GIF and a 60-second quickstart, a creator guide, and a **second reference world, a garden that grows toward harvest** (plants grow with productive time, agents are gardeners, tests are weather, problems are pests, arrival is the harvest).
+4. **MIT for the engine**; a pack carries its own licence in its manifest.
+5. **The HUD is today's cockpit, collapsible** to a badge row. A badge click runs the Claude Code extension's `claude-vscode.focus`, then `claude-vscode.editor.openLast`, then focuses the agent terminal, else opens the HUD.
+6. **Merge order:** `feat/more-claude-signals` first, then this branch (PR #22) with Street gated behind its token until the Mapillary licence is read and the live look judged; the HTML-worlds work branches from `main` after that.
+
+Before any third-party HTML runs, three holes close: `VsCodeTransport` accepts `message` events from any window (a child frame could post host messages); `setSnapshot` hands worlds the whole `TourSnapshot`; `setPrefs` hands them `worldKeys`.
+
 ## Sources checked on 28 November 2026
 
 - Claude Code hooks reference: https://code.claude.com/docs/en/hooks
