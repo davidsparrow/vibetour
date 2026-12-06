@@ -1,5 +1,6 @@
 import { ALERT_KINDS } from '../../core/attention';
-import type { AudioPrefs, ClientPrefs, DisplayMode } from '../../core/protocol';
+import type { AudioPrefs, ClientPrefs, DisplayMode, MapImagery, WorldId } from '../../core/protocol';
+import { WORLDS } from '../worlds/World';
 import { ALERT_LABELS } from './alerts';
 import { batteryHiddenReason } from './battery';
 import type { AppContext } from './context';
@@ -50,12 +51,39 @@ export class SettingsPanel {
       );
     const st = this.stats();
     const host = this.ctx.host;
+    const keyRow = (label: string, hint: string, key: 'mapillary' | 'maptiler') => {
+      const id = `key-${key}`;
+      const input = h('input', { type: 'password', id, autocomplete: 'off', spellcheck: 'false', placeholder: 'paste a token', value: p.worldKeys[key] ?? '' }) as HTMLInputElement;
+      input.addEventListener('change', () => set((pr) => (pr.worldKeys = { ...pr.worldKeys, [key]: input.value.trim() || undefined })));
+      return h('label', { class: 'set-row set-key', for: id }, h('span', {}, h('strong', {}, label), h('em', {}, hint)), input);
+    };
+    const journeyPack = this.ctx.snapshot?.journey ? this.ctx.pack(this.ctx.snapshot.journey.packId) : undefined;
+    const worldNote = journeyPack && !journeyPack.geo?.route ? `${journeyPack.title} has no road geometry yet, so the map and street worlds fall back to the scenic drive there.` : undefined;
 
     this.el.append(
       h(
         'div',
         { class: 'settings-sheet' },
         h('header', { class: 'settings-head' }, h('h1', {}, 'Settings'), h('button', { class: 'btn btn-ghost', onclick: () => this.ctx.close() }, 'Done')),
+        h(
+          'section',
+          {},
+          h('h2', {}, 'World'),
+          segmented<WorldId>('Stage', WORLDS.filter((w) => !w.packOnly && (!w.experimental || p.world === w.id || !!p.worldKeys.mapillary)).map((w) => [w.id, w.label] as [WorldId, string]), p.world, (pr, v) => (pr.world = v)),
+          h('p', { class: 'small muted' }, WORLDS.find((w) => w.id === p.world)?.hint ?? ''),
+          worldNote ? h('p', { class: 'small muted' }, worldNote) : null,
+          ...(p.world === 'map'
+            ? [
+                segmented<MapImagery>('Imagery', [['streets', 'Streets'], ['satellite', 'Satellite']], p.mapImagery, (pr, v) => (pr.mapImagery = v)),
+                keyRow('MapTiler key', 'Optional: sharper satellite tiles. Without it, Esri World Imagery', 'maptiler'),
+                h('p', { class: 'small muted' }, 'Map © OpenFreeMap and OpenStreetMap contributors; terrain from the AWS Terrain Tiles. Tiles are fetched from those services as you drive; nothing about your project is sent.'),
+              ]
+            : []),
+          keyRow('Mapillary client token', p.world === 'street' ? 'From mapillary.com › dashboard › developers. Kept on this display only' : 'Unlocks the experimental Street photos stage. From mapillary.com › dashboard › developers; kept on this display only', 'mapillary'),
+          ...(p.world === 'street'
+            ? [h('p', { class: 'small muted' }, 'Photos © their Mapillary contributors, CC BY-SA 4.0. The photo search sends only the road’s coordinates to Mapillary.')]
+            : []),
+        ),
         h(
           'section',
           {},
@@ -158,7 +186,7 @@ export class SettingsPanel {
           h(
             'p',
             { class: 'small muted' },
-            'VibeTour reads activity metadata only — never your source code — and nothing leaves your machine, except the internet radio you choose to play (Radio tab, FM band) and, if you connect GitHub for the PRs tab, a request for the repository’s open pull requests (no code).',
+            'VibeTour reads activity metadata only — never your source code — and nothing leaves your machine, except the internet radio you choose to play (Radio tab, FM band), the map tiles and street photos a world fetches for the road you are on (World, above), and, if you connect GitHub for the PRs tab, a request for the repository’s open pull requests (no code).',
           ),
         ),
         h(
