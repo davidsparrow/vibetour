@@ -194,6 +194,12 @@ Run `node dist/cli.js --help` for options (`--port`, `--no-open`, `--scope`, `--
 
 VibeTour shows your agents in the cockpit. The main agent is your co-pilot on the radio's CB band, and the Agents dial counts it and its sub-agents, the crew. When an agent asks a question, shows a plan to approve or waits for permission, the car pulls into a scenic stop that says which, and the Alerts bell on the rear-view mirror's glass lights up and takes you to it with one click. If a turn ends on an API error, such as a rate limit, the car pulls onto the shoulder and says so. Run **VibeTour: Copy Claude Code Hook Configuration** and paste the result into `.claude/settings.json`. The hooks also feed the Context gauge with how full Claude's context window is, and an optional status line makes it exact. See [docs/agent-integration.md](docs/agent-integration.md) for the hook forwarder, the status line, Codex `notify`, and the provider-neutral HTTP API.
 
+## Contributing and licence
+
+VibeTour is MIT-licensed ([LICENSE](LICENSE)); destination and world packs carry their own licence in their manifest. [CONTRIBUTING.md](CONTRIBUTING.md) says what we are looking for and the four rules every change keeps: nothing leaves the machine, fewer distractions, no words on a world, and it must not slow the work it shows.
+
+Related projects, for the curious: [VibeSense](https://vibesense.dev/) (retro games to play while an agent works), [GameLoader.js](https://github.com/rishavchhajer/gameloader-js), [waiting-game](https://github.com/ftaip/waiting-game) and [Support Idle](https://github.com/torunum/support-idle) (playable loading screens). VibeTour is not a game: it is an ambient world that reacts to the session, with the dashboard for the facts.
+
 ## Development
 
 ```bash
