@@ -117,10 +117,17 @@ export type DevEventBody =
       cache?: CacheReading;
       /** Set for background/sub-agents: the crew, counted on the Agents dial. */
       parentId?: string;
+      /** True while the agent compacts its context window, false once it has; absent leaves it be. */
+      compacting?: boolean;
     }
   | { type: 'agent.remove'; agentId: string }
   /** A new context-window reading (0..1) for an agent already in the cockpit. Changes nothing else. */
   | { type: 'agent.context'; agentId: string; context: number }
+  /**
+   * The agent said something (a batch of reply text reached the screen). Nudges the
+   * tachometer and the agent's `lastOutputAt`; no status, no history. Never the text.
+   */
+  | { type: 'agent.pulse'; agentId: string }
   /** The repository's open pull requests, or why there are none to show. */
   | { type: 'github.prs'; state: PullRequestFeedState; repo?: string; viewer?: string; items: PullRequestRef[] }
   | { type: 'fs.external'; file: FileRef }

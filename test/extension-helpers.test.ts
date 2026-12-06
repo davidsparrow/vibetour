@@ -111,10 +111,27 @@ describe('Claude Code hooks snippet', () => {
     const command = hookCommand('/Users/me/.vibetour/bin/vibetour-hook.js');
     expect(command).toBe('node "/Users/me/.vibetour/bin/vibetour-hook.js"');
     const { hooks } = claudeHooksConfig(command);
-    expect(Object.keys(hooks)).toEqual(['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Notification', 'Stop', 'StopFailure', 'SubagentStop', 'SessionEnd']);
+    expect(Object.keys(hooks)).toEqual([
+      'SessionStart',
+      'UserPromptSubmit',
+      'PreToolUse',
+      'PermissionRequest',
+      'PostToolUse',
+      'Notification',
+      'MessageDisplay',
+      'Stop',
+      'StopFailure',
+      'SubagentStart',
+      'SubagentStop',
+      'PreCompact',
+      'PostCompact',
+      'SessionEnd',
+    ]);
     expect(hooks.PreToolUse).toEqual([{ matcher: '*', hooks: [{ type: 'command', command, timeout: 5 }] }]);
+    expect(hooks.PermissionRequest).toEqual([{ matcher: '*', hooks: [{ type: 'command', command, timeout: 5 }] }]);
     expect(hooks.Stop).toEqual([{ hooks: [{ type: 'command', command, timeout: 5 }] }]);
-    expect(hooks.Notification[0].matcher).toBeUndefined();
+    // No matcher where it would narrow to an agent type or a compaction trigger; MessageDisplay takes none.
+    for (const event of ['Notification', 'SubagentStart', 'SubagentStop', 'PreCompact', 'PostCompact', 'MessageDisplay']) expect(hooks[event][0].matcher, event).toBeUndefined();
   });
 
   it('quotes awkward paths for the shell', () => {
