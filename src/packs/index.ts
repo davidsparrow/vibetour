@@ -1,5 +1,6 @@
 import type { JourneyPack } from '../core/packs';
 import californiaCoast from '../../packs/california-coast/manifest.json';
+import harvestGarden from '../../packs/harvest-garden/manifest.json';
 import icelandSouthCoast from '../../packs/iceland-south-coast/manifest.json';
 import marsColony from '../../packs/mars-colony/manifest.json';
 import scottishHighlands from '../../packs/scottish-highlands/manifest.json';
@@ -22,6 +23,7 @@ export const BUILTIN_PACKS: JourneyPack[] = [
   scottishHighlands,
   marsColony,
   widgetFactory,
+  harvestGarden,
 ] as unknown as JourneyPack[];
 
 export const DEFAULT_PACK_ID = 'california-coast';

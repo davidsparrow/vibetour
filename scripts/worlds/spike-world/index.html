@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>spike world</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#123}canvas{display:block;width:100%;height:100%}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A throwaway world for scripts/worlds/vscode-frame-check.mjs: it proves a sandboxed frame inside
+// the VS Code webview can run, draw, talk to its parent both ways, hand back an ImageBitmap, and
+// shows how a long task in the frame is attributed to the parent. Not a real world.
+var parentOk = false;
+try { parentOk = window.parent !== window; } catch (e) {}
+var c = document.getElementById('c');
+var ctx = c.getContext('2d');
+var t = 0;
+function draw() {
+  if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
+  ctx.fillStyle = 'hsl(' + (t++ % 360) + ' 60% 40%)';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = '#fff';
+  ctx.font = '48px sans-serif';
+  ctx.fillText('spike world ' + t, 40, 100);
+  requestAnimationFrame(draw);
+}
+draw();
+addEventListener('message', function (e) {
+  var m = e.data;
+  if (!m || m.vt !== 'host') return;
+  var hostOk = e.source === window.parent;
+  if (m.t === 'ping') {
+    createImageBitmap(c).then(function (bmp) {
+      parent.postMessage({ vt: 'world', t: 'pong', id: m.id, bitmap: bmp, hostOk: hostOk }, '*', [bmp]);
+    }, function (err) {
+      parent.postMessage({ vt: 'world', t: 'pong', id: m.id, bitmap: null, hostOk: hostOk, err: String(err) }, '*');
+    });
+  }
+  if (m.t === 'spin') {
+    var end = performance.now() + m.ms;
+    while (performance.now() < end) {}
+    parent.postMessage({ vt: 'world', t: 'spun' }, '*');
+  }
+});
+parent.postMessage({ vt: 'world', t: 'ready', v: 1, parentOk: parentOk, origin: location.origin, href: location.href.slice(0, 80), hasFetch: typeof fetch === 'function' }, '*');
+</script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+{
+  "id": "harvest-garden",
+  "version": "0.1.0",
+  "title": "Harvest Garden",
+  "subtitle": "Seedbed → Harvest",
+  "region": "Plot 1",
+  "country": "A walled garden",
+  "countryCode": "WORLD",
+  "continent": "Anywhere",
+  "type": "world",
+  "authenticity": "dream",
+  "travelMode": "drive",
+  "drivingSide": "right",
+  "description": "Not a tour: a garden that grows while you work. Beds fill with seedlings as the journey goes on, gardeners tend them while your agents work, rain passes while tests run, pests show while problems are open, and the harvest is the arrival. Change the theme for flowers, a night garden or an orchard.",
+  "tags": [
+    "garden",
+    "growing",
+    "calm"
+  ],
+  "moods": [
+    "quiet",
+    "fantasy"
+  ],
+  "cruiseSpeed": 12,
+  "route": {
+    "name": "Six beds",
+    "from": "Seedbed",
+    "to": "Harvest",
+    "distanceLabel": "One season, six beds",
+    "waypoints": [
+      {
+        "name": "Seedbed",
+        "at": 0,
+        "x": 0.08,
+        "y": 0.5
+      },
+      {
+        "name": "Sprouts",
+        "at": 0.25,
+        "x": 0.3,
+        "y": 0.5
+      },
+      {
+        "name": "Leafing",
+        "at": 0.5,
+        "x": 0.5,
+        "y": 0.5
+      },
+      {
+        "name": "Flowering",
+        "at": 0.75,
+        "x": 0.7,
+        "y": 0.5
+      },
+      {
+        "name": "Harvest",
+        "at": 1,
+        "x": 0.92,
+        "y": 0.5
+      }
+    ]
+  },
+  "ticket": {
+    "priceLabel": "Free",
+    "original": true,
+    "badges": [
+      "VibeTour Original",
+      "World, not a tour"
+    ],
+    "approxMinutes": 60
+  },
+  "variants": [
+    {
+      "id": "vegetables",
+      "label": "Vegetables",
+      "timeOfDay": "day",
+      "weather": "clear",
+      "default": true
+    },
+    {
+      "id": "flowers",
+      "label": "Flowers",
+      "timeOfDay": "golden",
+      "weather": "clear"
+    },
+    {
+      "id": "orchard",
+      "label": "Orchard",
+      "timeOfDay": "morning",
+      "weather": "clear"
+    },
+    {
+      "id": "night-garden",
+      "label": "Night garden",
+      "timeOfDay": "night",
+      "weather": "clear"
+    }
+  ],
+  "palette": {
+    "ground": "#6b4a2e",
+    "groundFar": "#8a6a45",
+    "rock": "#7a6a58",
+    "snow": "#e8e2d4",
+    "sand": "#c9b07a",
+    "road": "#8a7a5a",
+    "roadLine": "#d9c9a0",
+    "foliage": "#4f8a3c",
+    "foliageDark": "#2f5a26",
+    "water": "#5b8fb0",
+    "building": "#a08870",
+    "accents": [
+      "#e0563c",
+      "#f2c14e"
+    ],
+    "skyTint": "#bcd6ea"
+  },
+  "environment": {
+    "left": {
+      "terrain": "flat",
+      "height": 0
+    },
+    "right": {
+      "terrain": "city",
+      "height": 40
+    },
+    "props": {
+      "building": 2
+    },
+    "curvature": 0.2,
+    "hilliness": 0,
+    "checkpoint": "straight",
+    "sunAzimuth": 60
+  },
+  "sceneGraph": {
+    "start": "seedbed",
+    "nodes": {
+      "seedbed": {
+        "kind": "departure",
+        "label": "Seedbed",
+        "weight": 1,
+        "next": [
+          "sprouts"
+        ]
+      },
+      "sprouts": {
+        "kind": "cruise",
+        "label": "Sprouts",
+        "weight": 2,
+        "next": [
+          "leafing"
+        ]
+      },
+      "leafing": {
+        "kind": "landmark",
+        "label": "Leafing",
+        "weight": 2,
+        "next": [
+          "flowering"
+        ]
+      },
+      "flowering": {
+        "kind": "cruise",
+        "label": "Flowering",
+        "weight": 2,
+        "next": [
+          "ripening"
+        ]
+      },
+      "ripening": {
+        "kind": "transition",
+        "label": "Ripening",
+        "weight": 1.5,
+        "next": [
+          "harvest"
+        ]
+      },
+      "harvest": {
+        "kind": "arrival",
+        "label": "Harvest",
+        "weight": 1,
+        "next": []
+      }
+    }
+  },
+  "scenicStops": [
+    {
+      "name": "the potting shed",
+      "kind": "rest-area",
+      "at": 0.3
+    },
+    {
+      "name": "the garden bench",
+      "kind": "cafe",
+      "at": 0.55
+    },
+    {
+      "name": "the greenhouse",
+      "kind": "station",
+      "at": 0.8
+    }
+  ],
+  "arrival": {
+    "name": "Harvest",
+    "scene": "The baskets fill and the cart rolls out of the gate"
+  },
+  "facts": [
+    "A bed fills with seedlings as the journey goes on; nothing grows while the car is stopped.",
+    "One gardener per agent at work; tool calls are watering.",
+    "Rain passes over the beds while tests run; pests sit on a plant while problems are open.",
+    "The harvest is the arrival: the baskets fill and the cart leaves."
+  ],
+  "audio": {
+    "ambience": [
+      "birds",
+      "wind"
+    ]
+  },
+  "provenance": {
+    "creator": "VibeTour Originals",
+    "generation": "procedural",
+    "license": "Included with VibeTour",
+    "sources": [
+      "An imaginary walled garden; the second reference world pack"
+    ]
+  },
+  "world": {
+    "html": "world/index.html",
+    "protocol": 1
+  }
+}

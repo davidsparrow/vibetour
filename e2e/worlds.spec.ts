@@ -53,8 +53,13 @@ test('the Widget Factory is a world, not a tour: its pack brings the factory sta
   await card.getByRole('button', { name: /Get Ticket/i }).click();
   await page.getByLabel('Journey objective').fill('A shift');
   await page.getByRole('button', { name: 'Depart now' }).click();
-  await expect(page.locator('#vibetour')).toHaveAttribute('data-world', 'factory');
-  await expect(page.locator('.world-factory canvas')).toBeVisible();
+  // The pack's world page runs in a sandboxed frame; its stats arrive over postMessage.
+  await expect(page.locator('#vibetour')).toHaveAttribute('data-world', 'html');
+  await expect(page.locator('#vibetour')).toHaveAttribute('data-world-pack', 'widget-factory');
+  const frame = page.locator('.world-html iframe[name="vt-world"]');
+  await expect(frame).toBeVisible();
+  expect(await frame.getAttribute('sandbox')).toBe('allow-scripts');
+  await expect(page.frameLocator('iframe[name="vt-world"]').locator('canvas#line')).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => page.evaluate(() => (window as any).vibetour.world?.stats.fps ?? 0), { timeout: 15_000 }).toBeGreaterThan(0);
   // Back on the board, the current tour's card is marked and offers to end the tour instead of a ticket.
   await page.keyboard.press('g');
@@ -62,4 +67,20 @@ test('the Widget Factory is a world, not a tour: its pack brings the factory sta
   await expect(card.getByRole('button', { name: 'End tour here' })).toBeVisible();
   await expect(page.locator('.picker.show .card').first().getByRole('button', { name: 'Get Ticket' })).toBeVisible();
   await page.screenshot({ path: 'test-results/world-factory-board.png' });
+});
+
+test('the Harvest Garden is the second pack world: it runs in its own frame and grows with the journey', async ({ page }) => {
+  await page.goto('/?fresh&autopilot=0&speed=50');
+  const card = page.locator('.picker.show .card', { has: page.locator('h3', { hasText: 'Harvest Garden' }) });
+  await card.getByRole('button', { name: /Get Ticket/i }).click();
+  await page.getByLabel('Journey objective').fill('A season');
+  await page.getByRole('button', { name: 'Depart now' }).click();
+  await expect(page.locator('#vibetour')).toHaveAttribute('data-world-pack', 'harvest-garden');
+  await expect(page.frameLocator('iframe[name="vt-world"]').locator('canvas#garden')).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => page.evaluate(() => (window as any).vibetour.world?.stats.fps ?? 0), { timeout: 15_000 }).toBeGreaterThan(0);
+  // Over a pack world the dash folds away to the bell and the badges; the toggle brings it back.
+  await expect(page.locator('.cockpit')).toHaveClass(/hud-collapsed/);
+  await page.locator('.hud-toggle').click();
+  await expect(page.locator('.cockpit')).not.toHaveClass(/hud-collapsed/);
+  await page.screenshot({ path: 'test-results/world-garden.png' });
 });

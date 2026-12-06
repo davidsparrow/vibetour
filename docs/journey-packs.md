@@ -100,7 +100,13 @@ Give at least two waypoints `lon` and `lat`, then run `node scripts/route-geo.mj
 
 ## A pack that is a world, not a tour (`world`)
 
-A pack can bring its own stage instead of a road: `"type": "world"` and `"world": "factory"` make the Widget Factory run the factory world whatever stage the display chose (see [Reactive Worlds](worlds/README.md)). Its scene graph is the line's stations and its scenic stops are places on the floor, so the engine's progress, stops and arrival work unchanged. Variants are the world's themes: the same line makes nuts and bolts or skateboards.
+A pack can bring its own stage instead of a road: `"type": "world"` and a `world` block make the Widget Factory run its own page whatever stage the display chose (see [Reactive Worlds](worlds/README.md)). The page lives in the pack folder and runs in a sandboxed frame inside the display, hearing a redacted snapshot of the session over `postMessage`:
+
+```json
+"world": { "html": "world/index.html", "protocol": 1, "origins": [] }
+```
+
+`html` is the page, relative to the pack folder; `protocol` is the world protocol version it speaks (1); `origins` lists any `https://` origins it fetches from while it runs, which the display adds to its content security policy and tells the user about (leave it out when the world needs nothing from the network). Its scene graph is the line's stations and its scenic stops are places on the floor, so the engine's progress, stops and arrival work unchanged. Variants are the world's themes: the same line makes nuts and bolts or skateboards. [Build your own world](worlds/build-your-own.md) is the guide; `~/.vibetour/packs/<id>/` is where an installed pack goes.
 
 ## Honesty and licensing (PRD §53, §79)
 

@@ -34,6 +34,10 @@ export class App implements AppContext {
   private readonly sceneEl = h('div', { class: 'scene' });
   /** What fills the stage: the procedural drive, the map drive or the street photos (Settings › World). */
   private worldImpl?: World;
+  /** Pack worlds that failed on this display; they show the scenic drive until the next journey. */
+  private readonly faultedPacks = new Set<string>();
+  /** Why pack worlds were given up, for the console and the end-to-end checks. */
+  readonly worldFaults: Array<{ packId: string; reason: string; detail?: string; at: number }> = [];
   private readonly cockpit: Cockpit;
   private readonly deck: RadioDeck;
   private readonly picker: Picker;
@@ -123,11 +127,27 @@ export class App implements AppContext {
 
   /** The world this pack can show: a world that drives the real road needs the pack's road geometry. */
   private worldFor(pack: JourneyPack | undefined): ClientPrefs['world'] {
-    // A pack that is its own world (a factory, a garden) brings its stage along.
-    if (pack?.world) return pack.world;
+    // A pack that is its own world (a factory, a garden) brings its stage along, unless it failed this journey.
+    if (pack?.world) return this.faultedPacks.has(pack.id) ? 'procedural' : 'html';
     const id = this.prefs.world;
     if (worldInfo(id).needsGeo && pack && !pack.geo?.route) return 'procedural';
     return id;
+  }
+
+  /** What tells one mounted world from another: pack worlds are one per pack. */
+  private worldKeyFor(id: ClientPrefs['world'], pack: JourneyPack | undefined): string {
+    return id === 'html' && pack ? `html:${pack.id}` : id;
+  }
+
+  private mountedWorldKey(): string | undefined {
+    const w = this.worldImpl;
+    if (!w) return undefined;
+    return w.id === 'html' ? `html:${(w as { packId?: string }).packId ?? ''}` : w.id;
+  }
+
+  /** The world the stage should show differs from the one on it. */
+  private worldStale(pack: JourneyPack | undefined): boolean {
+    return !!this.worldImpl && this.worldKeyFor(this.worldFor(pack), pack) !== this.mountedWorldKey();
   }
 
   /** Builds the world and puts it on the stage; a world that can't start falls back to the CSS scenery. */
@@ -136,18 +156,36 @@ export class App implements AppContext {
     const effective = this.worldFor(pack);
     if (effective === 'procedural' && worldInfo(id).needsGeo && pack && this.worldImpl?.id !== effective) this.toast(`${pack.title} has no road geometry yet; showing the scenic drive there.`);
     id = effective;
-    if (this.worldImpl?.id === id) return;
+    if (this.mountedWorldKey() === this.worldKeyFor(id, pack)) return;
     this.worldImpl?.dispose();
     this.worldImpl = undefined;
     this.root.classList.remove('no-webgl');
     try {
-      const world = createWorld(id, this.prefs, () => this.root.classList.add('no-webgl'));
+      const packWorld =
+        id === 'html' && pack
+          ? {
+              pack,
+              base: this.host?.packBase?.[pack.id],
+              onFault: (reason: string, detail?: string) => {
+                console.warn(`VibeTour: the ${pack.title} world was given up (${reason})`, detail ?? '');
+                this.worldFaults.push({ packId: pack.id, reason, detail, at: Date.now() });
+                this.faultedPacks.add(pack.id);
+                this.toast(reason === 'silent' ? `${pack.title} stopped answering; showing the scenic drive instead.` : `${pack.title} could not start${detail ? `: ${detail}` : ''}; showing the scenic drive instead.`);
+                this.mountWorld(this.prefs.world);
+              },
+            }
+          : undefined;
+      const world = createWorld(id, this.prefs, () => this.root.classList.add('no-webgl'), packWorld);
       this.sceneEl.prepend(world.el);
       world.setPrefs(this.prefs);
       world.setMode(this.prefs.mode);
       world.start();
       this.worldImpl = world;
       this.root.dataset.world = id;
+      if (id === 'html' && pack) this.root.dataset.worldPack = pack.id;
+      else delete this.root.dataset.worldPack;
+      // A world that is not a road gets the whole stage: the dash folds to its bell and badges until asked for.
+      this.cockpit.setCollapsed(id === 'html');
       this.pushRenderState();
     } catch (err) {
       // Graceful fallback for machines without WebGL (PRD §25).
@@ -221,7 +259,11 @@ export class App implements AppContext {
   }
 
   capture(caption?: string): void {
-    const source = this.worldImpl?.capture();
+    void this.captureAsync(caption);
+  }
+
+  private async captureAsync(caption?: string): Promise<void> {
+    const source = await this.worldImpl?.capture();
     if (!source || !this.catalog) {
       this.toast(this.worldImpl?.id === 'street' ? 'Street photos belong to their photographers; capture draws the other worlds.' : 'Capture needs WebGL.');
       return;
@@ -306,6 +348,8 @@ export class App implements AppContext {
   private onSnapshot(snap: TourSnapshot): void {
     const prev = this.snapshot;
     this.snapshot = snap;
+    // A new journey gives a pack world that failed another chance.
+    if (snap.journey && snap.journey.id !== prev?.journey?.id) this.faultedPacks.clear();
     if (snap.journey) this.lastPackId = snap.journey.packId;
     if (snap.announce) text(this.announcer, snap.announce);
     text(this.summary, this.describe(snap));
@@ -377,7 +421,7 @@ export class App implements AppContext {
   private pushRenderState(): void {
     const st = this.renderState();
     // The journey's pack may have changed to one the chosen world can't drive, or back.
-    if (st && this.worldImpl && this.worldFor(st.pack) !== this.worldImpl.id) this.mountWorld(this.prefs.world);
+    if (st && this.worldStale(st.pack)) this.mountWorld(this.prefs.world);
     if (st && this.worldImpl) {
       this.worldImpl.setState(st);
       this.sound.setScene(st.pack, this.prefs.noWeather ? 'clear' : st.weather, st.timeOfDay === 'night' || st.timeOfDay === 'dusk' ? 1 : 0);
@@ -402,7 +446,7 @@ export class App implements AppContext {
       toggle(soundBtn, 'on', p.audio.enabled);
       soundBtn.setAttribute('aria-pressed', p.audio.enabled ? 'true' : 'false');
     }
-    if (this.worldImpl && this.worldFor(this.renderState()?.pack) !== this.worldImpl.id) this.mountWorld(p.world);
+    if (this.worldStale(this.renderState()?.pack)) this.mountWorld(p.world);
     this.worldImpl?.setPrefs(p);
     this.worldImpl?.setMode(p.mode);
     this.sound.setPrefs(p.audio);

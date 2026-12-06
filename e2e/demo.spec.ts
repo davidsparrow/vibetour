@@ -17,8 +17,8 @@ async function bookFirstJourney(page: Page, objective = 'Onboarding flow') {
 test('opens on "Where do you want to go today?" with every destination', async ({ page }) => {
   await page.goto('/?fresh');
   await expect(page.getByRole('heading', { name: 'Where do you want to go today?' })).toBeVisible();
-  await expect(page.locator('.picker.show .card')).toHaveCount(8);
-  for (const title of ['California Coast', 'Tokyo After Dark', 'Swiss Alpine Morning', 'Tuscany Golden Hour', 'Iceland South Coast', 'Scottish Highlands', 'Mars Colony Drive', 'Widget Factory']) {
+  await expect(page.locator('.picker.show .card')).toHaveCount(9);
+  for (const title of ['California Coast', 'Tokyo After Dark', 'Swiss Alpine Morning', 'Tuscany Golden Hour', 'Iceland South Coast', 'Scottish Highlands', 'Mars Colony Drive', 'Widget Factory', 'Harvest Garden']) {
     await expect(page.locator('.card h3', { hasText: title })).toBeVisible();
   }
   await expect(page.getByRole('button', { name: 'Take me somewhere' })).toBeVisible();

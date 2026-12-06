@@ -9,6 +9,7 @@ import { VibeTourSession, type KeyValueStore, type SessionOptions } from '../cor
 import { PrWatcher } from '../host/prWatcher';
 import { RadioService } from '../host/radio/service';
 import { VERSION } from '../host/version';
+import { loadUserPacks, type UserPacks } from '../host/userPacks';
 import { BUILTIN_PACKS } from '../packs';
 import { CompanionServer } from '../server/companionServer';
 import { installHookScript, vibetourHome } from '../server/sessionFile';
@@ -75,6 +76,8 @@ class VibeTourHost implements CommandHost {
   readonly session: VibeTourSession;
   private readonly log: vscode.LogOutputChannel;
   private readonly sessionOptions: SessionOptions;
+  /** Packs installed under ~/.vibetour/packs, read once at start. */
+  private readonly userPacks: UserPacks;
   private readonly globalStore: MementoStore;
   private readonly projectStore: MementoStore;
   private readonly panel: TourPanel;
@@ -107,8 +110,10 @@ class VibeTourHost implements CommandHost {
     this.project = vscode.workspace.workspaceFolders?.[0]?.name ?? vscode.workspace.name;
     this.streaming = cfg.get<boolean>('privacy.streamingMode', false);
     this.detectExternalEdits = cfg.get<boolean>('agents.detectExternalEdits', true);
+    this.userPacks = loadUserPacks(BUILTIN_PACKS.map((p) => p.id));
+    for (const problem of this.userPacks.problems) this.log.warn(`Pack skipped: ${problem}`);
     this.sessionOptions = {
-      packs: BUILTIN_PACKS,
+      packs: [...BUILTIN_PACKS, ...this.userPacks.packs],
       globalStore: this.globalStore,
       projectStore: this.projectStore,
       project: this.project,
@@ -287,7 +292,26 @@ class VibeTourHost implements CommandHost {
               ? 'Internet radio is off. Turn it on in Settings › VibeTour › Radio.'
               : 'Internet radio plays through VibeTour’s local display server, which is off. Turn on Settings › VibeTour › Companion.',
           }),
+      packBase: this.packBase(display),
     };
+  }
+
+  /** Where each world pack's files load from on this display: the panel through VS Code's resource URLs, a companion page from the server. */
+  private packBase(display: Display): Record<string, string> {
+    const out: Record<string, string> = {};
+    const builtins = vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webview', 'packs');
+    for (const pack of this.session.packs.values()) {
+      if (!pack.world) continue;
+      const dir = this.userPacks.dirs.get(pack.id);
+      if (display === 'panel') {
+        const uri = dir ? vscode.Uri.file(dir) : vscode.Uri.joinPath(builtins, pack.id);
+        const url = this.panel.resourceUrl(uri);
+        if (url) out[pack.id] = url.endsWith('/') ? url : `${url}/`;
+      } else {
+        out[pack.id] = `/packs/${pack.id}/`;
+      }
+    }
+    return out;
   }
 
   /** `opening`: the panel is (re)loading, i.e. the user is returning to the tour. */
@@ -385,6 +409,17 @@ class VibeTourHost implements CommandHost {
    * the editor (Claude Code's own panel sits beside it).
    */
   private async focusAgent(display: Display): Promise<void> {
+    // Claude Code's own panel, when its extension is installed: focus the input, else open the last session.
+    const commands = new Set(await vscode.commands.getCommands(true));
+    for (const id of ['claude-vscode.focus', 'claude-vscode.editor.openLast']) {
+      if (!commands.has(id)) continue;
+      try {
+        await vscode.commands.executeCommand(id);
+        return;
+      } catch (err) {
+        this.log.warn(`${id} failed: ${String(err)}`);
+      }
+    }
     const terminal = this.ide.agentTerminal();
     if (terminal) return terminal.show(false);
     // From a second screen, leave the tour panel where it is.
@@ -434,6 +469,7 @@ class VibeTourHost implements CommandHost {
       token,
       staticDir: vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webview').fsPath,
       hostInfo: () => this.hostInfo('companion'),
+      packDirs: () => this.userPacks.dirs,
       catalog: () => this.session.catalog(),
       snapshot: () => this.session.latestSnapshot,
       prefs: () => this.context.globalState.get<Partial<ClientPrefs>>(PREFS_KEY.companion),

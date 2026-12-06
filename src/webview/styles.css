@@ -128,6 +128,16 @@ body {
   inset: 0;
   overflow: hidden;
 }
+
+.world-html .world-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #000;
+}
 .world-tint,
 .world-weather {
   position: absolute;
@@ -3005,4 +3015,78 @@ button.problem:hover {
   .pane-nav .route-map {
     display: none;
   }
+}
+
+/* ---- Collapsible HUD over a pack world: the dash folds away; the bell, the alert badges and the stop card stay. */
+.hud-toggle {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 6;
+  width: 38px;
+  height: 22px;
+  margin-left: -19px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 11px;
+  color: rgba(232, 240, 250, 0.6);
+  background: rgba(10, 14, 22, 0.55);
+  font: 16px/1 system-ui, sans-serif;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.3s;
+  pointer-events: auto;
+}
+.cockpit:hover .hud-toggle,
+.hud-toggle:focus-visible,
+.hud-collapsed .hud-toggle {
+  opacity: 1;
+}
+.hud-collapsed .hud-toggle span {
+  display: inline-block;
+  transform: rotate(180deg);
+}
+.mode-work .hud-toggle,
+.mode-tour .hud-toggle {
+  display: none;
+}
+.hud-collapsed .dash {
+  transform: translateY(105%);
+  opacity: 0;
+  pointer-events: none;
+}
+.hud-collapsed .frame,
+.hud-collapsed .mirror-wrap .mirror {
+  display: none;
+}
+.hud-badges {
+  display: none;
+  position: absolute;
+  top: 10px;
+  right: 46px;
+  gap: 6px;
+  align-items: center;
+  pointer-events: auto;
+}
+/* Badges show only when the dash is away: collapsed over a world, or tour mode while the car drives. */
+.hud-collapsed .hud-badges,
+.mode-tour .cockpit:not(.car-stopped) .hud-badges {
+  display: flex;
+}
+.hud-badges:empty {
+  display: none;
+}
+.alert.alert-compact {
+  padding: 0;
+  width: 26px;
+  height: 26px;
+  justify-content: center;
+  border-radius: 50%;
+}
+.alert.alert-compact > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }

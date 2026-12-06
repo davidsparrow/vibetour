@@ -41,6 +41,11 @@ export class Cockpit {
   private readonly stopCard = h('div', { class: 'stop-card', role: 'status' });
   /** The Alerts icon on the rear-view mirror's top-right corner: lit by the loudest alert, opens the Alerts tab. */
   private readonly topBell = h('button', { class: 'alert-bell' }, bell());
+  /** Glyph-only alert pills beside the bell: what needs you while the dash is away. A click goes to the agent. */
+  private readonly hudBadges = h('div', { class: 'hud-badges', role: 'list', 'aria-label': 'Alerts' });
+  /** Folds the dash away over a world that is not a road; the bell and the badges stay. */
+  private readonly hudToggle = h('button', { class: 'hud-toggle', 'aria-expanded': 'true', title: 'Show or hide the dashboard' }, h('span', { 'aria-hidden': 'true' }, '⌄'));
+  private collapsed = false;
   private readonly alertsPane: AlertsPane;
   /** Your coding. Like a speedometer, it reads zero while the car is stopped. */
   private readonly speedo = new Gauge({ label: 'Activity', tone: 'amber', zone: 'high', ariaLabel: 'Speedometer: development activity' });
@@ -164,13 +169,26 @@ export class Cockpit {
       { class: 'cockpit' },
       h('div', { class: 'frame', 'aria-hidden': 'true' }, h('div', { class: 'roof' }), h('div', { class: 'pillar left' }), h('div', { class: 'pillar right' })),
       // The rear-view mirror is just a mirror now; its only display is the Alerts bell on its corner.
-      h('div', { class: 'mirror-wrap' }, h('div', { class: 'mirror', 'aria-hidden': 'true' }, h('div', { class: 'mirror-glass' })), this.topBell),
+      h('div', { class: 'mirror-wrap' }, h('div', { class: 'mirror', 'aria-hidden': 'true' }, h('div', { class: 'mirror-glass' })), this.topBell, this.hudBadges),
       // Nothing sits on the windshield's lower edge, in any mode: places are named on signs outside and on the Nav screen.
       this.stopCard,
+      this.hudToggle,
       dash,
       this.work,
     );
+    this.hudToggle.addEventListener('click', () => this.setCollapsed(!this.collapsed));
     this.setTab('nav');
+  }
+
+  /** Collapsed, the dash folds away and only the bell, the badges and the stop card stay over the world. */
+  setCollapsed(on: boolean): void {
+    this.collapsed = on;
+    this.root.classList.toggle('hud-collapsed', on);
+    this.hudToggle.setAttribute('aria-expanded', on ? 'false' : 'true');
+  }
+
+  get isCollapsed(): boolean {
+    return this.collapsed;
   }
 
   /** The browser demo's Demo pill, on the glovebox's lower-left corner. */
@@ -497,6 +515,16 @@ export class Cockpit {
     const count = shownAlerts(snap.attention, this.ctx.prefs).length + (this.ctx.prefs.alertOnChanges && g && g.changes + g.staged > 0 ? 1 : 0);
     lightBell(this.topBell, level, count);
     lightBell(this.tabs.get('alerts')!, level, count);
+    const alerts = shownAlerts(snap.attention, this.ctx.prefs);
+    renderKeyed(this.hudBadges, alerts.map((a) => `${a.id}:${a.kind}`).join('|'), () => {
+      for (const a of alerts) {
+        const pill = alertPill(a, this.ctx, undefined, a.text);
+        pill.classList.add('alert-compact');
+        pill.setAttribute('role', 'listitem');
+        pill.title = a.text;
+        this.hudBadges.append(pill);
+      }
+    });
   }
 
   private updateNav(snap: TourSnapshot, pack?: JourneyPack): void {

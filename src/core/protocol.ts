@@ -211,6 +211,8 @@ export interface HostInfo {
   radioStreamBase?: string;
   /** Why there is no radio on this display, in a sentence. */
   radioNote?: string;
+  /** Where this display loads each world pack's files from, by pack id: `<base>world/index.html`. */
+  packBase?: Record<string, string>;
 }
 
 export interface AudioPrefs {
@@ -261,7 +263,8 @@ export interface ClientPrefs {
   worldKeys: WorldKeys;
 }
 
-export type WorldId = 'procedural' | 'map' | 'street' | 'factory';
+/** `html` is a world a pack brings along (its `world` page in a sandboxed frame); the rest are compiled in. */
+export type WorldId = 'procedural' | 'map' | 'street' | 'html';
 export type MapImagery = 'streets' | 'satellite';
 export interface WorldKeys {
   /** A Mapillary client token (dashboard › developers), for the street photo drive. */
